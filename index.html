@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CONEXIÓN UNSO | Ciberseguridad - Portal sólo para alumnos</title>
+    
+    <!-- Metadatos PWA y Mobile -->
+    <meta name="description" content="Portal sólo para alumnos de Ciberseguridad de la UNSO. phpMyAdmin, MySQL, Terminal Kali Linux, Calculadora de Subneteo IPv4, GeoGebra y Excalidraw.">
+    <meta name="theme-color" content="#071124">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Fuentes e Iconos -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-navy: #071124;
+            --bg-card: #0c1b36;
+            --bg-card-hover: #12274c;
+            --cyan: #22d3ee;
+            --cyan-glow: rgba(34, 211, 238, 0.35);
+            --cyan-soft: rgba(34, 211, 238, 0.14);
+            --border: rgba(56, 189, 248, 0.25);
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --kali-blue: #38bdf8;
+            --green-cyber: #00ff88;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-navy);
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* BARRA SUPERIOR */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            padding: 0.85rem 2rem;
+            background: rgba(7, 17, 36, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: var(--text-main);
+        }
+
+        .brand svg {
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: 0.04em;
+            display: block;
+            color: #ffffff;
+        }
+
+        .brand-sub {
+            font-size: 0.72rem;
+            color: var(--cyan);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            display: block;
+            font-weight: 700;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+            padding: 0.35rem 0;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--cyan);
+        }
+
+        .btn-labs {
+            background: var(--cyan-soft);
+            color: var(--cyan);
+            border: 1px solid var(--border);
+            padding: 0.45rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-labs:hover {
+            background: var(--cyan);
+            color: #041024;
+            box-shadow: 0 0 15px var(--cyan-glow);
+            transform: translateY(-1px);
+        }
+
+        /* CONTENEDOR PRINCIPAL */
+        .container {
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 2.5rem 1.5rem;
+        }
+
+        /* PORTADA */
+        .hero {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 2.5rem;
+            align-items: center;
+            padding-bottom: 3rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .pill {
+            display: inline-block;
+            background: var(--cyan-soft);
+            color: var(--cyan);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.95rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-bottom: 1.1rem;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.2rem, 4vw, 3.3rem);
+            font-weight: 900;
+            line-height: 1.12;
+            margin-bottom: 1rem;
+            color: #ffffff;
+        }
+
+        .hero h1 span {
+            color: var(--cyan);
+            text-shadow: 0 0 20px var(--cyan-glow);
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            max-width: 58ch;
+            line-height: 1.6;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 1.75rem;
+        }
+
+        .btn-primary-hero {
+            background: var(--cyan);
+            color: #041024;
+            font-weight: 800;
+            font-size: 0.92rem;
+            padding: 0.75rem 1.4rem;
+            border-radius: 10px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 0 20px var(--cyan-glow);
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary-hero:hover {
+            transform: translateY(-2px);
+            background: #ffffff;
+        }
+
+        .btn-secondary-hero {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 0.92rem;
+            padding: 0.75rem 1.3rem;
+            border-radius: 10px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary-hero:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--cyan);
+            border-color: var(--cyan);
+        }
+
+        /* REPRODUCTOR DE VIDEO HERO (16:9 SIN RECORTES) */
+        .hero-visual {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 18px;
+            padding: 0.85rem;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), 0 0 25px rgba(34, 211, 238, 0.15);
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.3s ease;
+        }
+
+        .hero-visual:hover {
+            border-color: var(--cyan);
+        }
+
+        .video-wrapper {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000000;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hero-video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            border-radius: 12px;
+        }
+
+        .video-caption {
+            margin-top: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.35rem 0.5rem;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .video-caption strong {
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .badge-live {
+            color: var(--green-cyber);
+            font-weight: 700;
+        }
+
+        /* SECCIONES */
+        .section-block {
+            padding-top: 3.5rem;
+        }
+
+        .section-header {
+            margin-bottom: 1.75rem;
+        }
+
+        .section-header h2 {
+            font-size: 1.95rem;
+            font-weight: 800;
+            margin-bottom: 0.4rem;
+            color: #ffffff;
+        }
+
+        .section-header p {
+            color: var(--text-muted);
+            font-size: 0.98rem;
+        }
+
+        /* GRILLA DE HERRAMIENTAS */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 1.35rem;
+        }
+
+        .tool-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 1.5rem;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-4px);
+            background: var(--bg-card-hover);
+            border-color: var(--cyan);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4), 0 0 20px rgba(34, 211, 238, 0.12);
+        }
+
+        .tool-top {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .tool-icon {
+            font-size: 1.75rem;
+            line-height: 1;
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: var(--cyan-soft);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tool-card h3 {
+            font-size: 1.22rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .tool-card p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            margin-bottom: 1.35rem;
+            line-height: 1.45;
+        }
+
+        .tool-action-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .tool-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: var(--cyan);
+            color: #041024;
+            font-weight: 800;
+            font-size: 0.85rem;
+            padding: 0.55rem 1rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .tool-action:hover {
+            background: #ffffff;
+        }
+
+        .tool-btn-embed {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border);
+            color: var(--cyan);
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 0.55rem 0.85rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tool-btn-embed:hover {
+            background: rgba(34, 211, 238, 0.2);
+            color: #ffffff;
+            border-color: var(--cyan);
+        }
+
+        /* CONSOLA KALI LINUX INTEGRADA */
+        .kali-box {
+            background: #050a14;
+            border: 1.5px solid #1e3a5f;
+            border-radius: 14px;
+            overflow: hidden;
+            margin-top: 1.5rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.55);
+        }
+
+        .kali-bar {
+            background: #0f172a;
+            padding: 0.65rem 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #1e293b;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .kali-dots {
+            display: flex;
+            gap: 0.45rem;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .kali-output {
+            padding: 1rem 1.25rem;
+            height: 290px;
+            overflow-y: auto;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+
+        .kali-input-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.75rem 1.25rem;
+            background: #081020;
+            border-top: 1px solid #1e293b;
+            font-family: var(--font-mono);
+        }
+
+        .kali-prompt {
+            color: var(--kali-blue);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .kali-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #f8fafc;
+            font-family: var(--font-mono);
+            font-size: 0.92rem;
+        }
+
+        /* CALCULADORA DE SUBNETEO */
+        .subnet-card {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+            padding: 1.85rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        .subnet-controls {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr auto;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            align-items: end;
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+            font-weight: 700;
+        }
+
+        .field input, .field select {
+            width: 100%;
+            padding: 0.75rem 0.95rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #071124;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            font-family: var(--font-mono);
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .field input:focus, .field select:focus {
+            border-color: var(--cyan);
+        }
+
+        .subnet-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+
+        .res-item {
+            background: #071124;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.95rem 1.1rem;
+        }
+
+        .res-item span {
+            display: block;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-bottom: 0.3rem;
+            font-weight: 600;
+        }
+
+        .res-item strong {
+            font-family: var(--font-mono);
+            font-size: 1.05rem;
+            color: var(--cyan);
+            word-break: break-all;
+        }
+
+        /* MODAL WORKSPACE EMBEBIDO */
+        .workspace-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(4, 16, 36, 0.92);
+            backdrop-filter: blur(14px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .workspace-modal.active {
+            display: flex;
+        }
+
+        .workspace-container {
+            width: 100%;
+            max-width: 1100px;
+            height: 85vh;
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px var(--cyan-glow);
+        }
+
+        .workspace-head {
+            background: #09152a;
+            padding: 0.9rem 1.4rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .workspace-title {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #ffffff;
+        }
+
+        .workspace-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .workspace-btn-ctrl {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .workspace-btn-ctrl:hover {
+            background: var(--cyan);
+            color: #041024;
+        }
+
+        .workspace-close-btn {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .workspace-close-btn:hover {
+            background: #ef4444;
+            color: #ffffff;
+        }
+
+        .workspace-iframe-box {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+        }
+
+        .workspace-iframe-box iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* BOTTOM NAV PARA CELULARES */
+        .mobile-bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(7, 17, 36, 0.95);
+            backdrop-filter: blur(14px);
+            border-top: 1px solid var(--border);
+            z-index: 99;
+            padding: 0.4rem 0.5rem;
+            justify-content: space-around;
+        }
+
+        .mobile-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.2rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.3rem 0.6rem;
+            border-radius: 8px;
+        }
+
+        .mobile-nav-item.active {
+            color: var(--cyan);
+            background: var(--cyan-soft);
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            padding: 2.5rem 1rem;
+            border-top: 1px solid var(--border);
+            margin-top: 3.5rem;
+        }
+
+        @media (max-width: 860px) {
+            .hero, .subnet-controls {
+                grid-template-columns: 1fr;
+            }
+            .nav-links {
+                display: none;
+            }
+            .mobile-bottom-nav {
+                display: flex;
+            }
+            .container {
+                padding-bottom: 5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BARRA SUPERIOR -->
+    <header class="navbar">
+        <a href="#inicio" class="brand">
+            <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="36" height="36" rx="9" stroke="#22d3ee" stroke-width="2.5"/>
+                <path d="M12 11V23C12 27.4183 15.5817 31 20 31C24.4183 31 28 27.4183 28 23V11" stroke="#f1f5f9" stroke-width="3.5" stroke-linecap="round"/>
+                <circle cx="20" cy="21" r="3" fill="#22d3ee"/>
+            </svg>
+            <div>
+                <span class="brand-title">CONEXIÓN UNSO</span>
+                <span class="brand-sub">Portal sólo para alumnos</span>
+            </div>
+        </a>
+
+        <nav>
+            <ul class="nav-links">
+                <li><a href="#inicio" class="active">Inicio</a></li>
+                <li><a href="#herramientas">Herramientas</a></li>
+                <li><a href="#kali">Kali Linux</a></li>
+                <li><a href="#subneteo">Subneteo</a></li>
+                <li><a href="#sql-lab">SQL Lab</a></li>
+            </ul>
+        </nav>
+
+        <a href="#herramientas" class="btn-labs">&gt;_ Labs &amp; Tools</a>
+    </header>
+
+    <main class="container">
+        <!-- PORTADA / HERO CON EL VIDEO 16:9 DE LA UNSO -->
+        <section id="inicio" class="hero">
+            <div>
+                <span class="pill">Espacio para alumnos de la UNSO • 2026</span>
+                <h1>Tu espacio de apoyo en <span>Ciberseguridad</span> en la UNSO</h1>
+                <p>
+                    Acceso directo a phpMyAdmin, MySQL, Kali Linux, Scilab, GeoGebra, Excalidraw y Calculadora de Subneteo
+                    en un solo lugar, listo para usar en clase o practicando desde casa.
+                </p>
+
+                <div class="hero-actions">
+                    <a href="#herramientas" class="btn-primary-hero">
+                        <i class="fa-solid fa-terminal"></i>
+                        <span>Abrir Herramientas</span>
+                    </a>
+                    <a href="#kali" class="btn-secondary-hero">
+                        <i class="fa-solid fa-dragon"></i>
+                        <span>Terminal Kali</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="hero-visual">
+                <div class="video-wrapper">
+                    <video class="hero-video" autoplay loop muted playsinline preload="auto">
+                        <source src="fotos/video presentacion.mp4" type="video/mp4">
+                        <source src="fotos/video_presentacion.mp4" type="video/mp4">
+                        <img src="fotos/presentacion.jpeg" alt="Conexión UNSO Ciberseguridad" style="width:100%; height:100%; object-fit:contain;">
+                    </video>
+                </div>
+                <div class="video-caption">
+                    <strong><i class="fa-solid fa-graduation-cap" style="color:var(--cyan);"></i> Espacio para alumnos de la UNSO</strong>
+                    <span class="badge-live">● EN VIVO</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ACCESOS DIRECTOS A HERRAMIENTAS -->
+        <section id="herramientas" class="section-block">
+            <div class="section-header">
+                <h2>Acceso Directo a Herramientas</h2>
+                <p>Hacé clic en la aplicación que necesites para abrirla al instante o usarla en el visor integrado.</p>
+            </div>
+
+            <div class="tools-grid" id="toolsGrid"></div>
+        </section>
+
+        <!-- KALI LINUX ONLINE / CONSOLA INTERACTIVA -->
+        <section id="kali" class="section-block">
+            <div class="section-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem;">
+                <div>
+                    <h2>🐉 Terminal Kali Linux Online</h2>
+                    <p>Practicá comandos de auditoría y redes directo acá, o abrí el entorno gráfico Kali en la nube.</p>
+                </div>
+                <a href="https://www.onworks.net/os-distributions/debian-based/free-kali-linux-online" target="_blank" rel="noopener noreferrer" class="tool-action">
+                    Abrir Kali GUI en la Nube ↗
+                </a>
+            </div>
+
+            <div class="kali-box">
+                <div class="kali-bar">
+                    <div class="kali-dots">
+                        <span class="dot" style="background:#ef4444;"></span>
+                        <span class="dot" style="background:#f59e0b;"></span>
+                        <span class="dot" style="background:#22c55e;"></span>
+                    </div>
+                    <span>kali@conexion-unso: ~ (bash)</span>
+                    <span>Escribí <strong>help</strong></span>
+                </div>
+                <div class="kali-output" id="kaliOutput">┌──(kali㉿conexion-unso)-[~]
+└─$ Bienvenido al laboratorio rápido de Kali Linux - UNSO.
+Escribí 'help' para ver los comandos disponibles (nmap, ifconfig, whois, ls, ping, clear).
+</div>
+                <div class="kali-input-row">
+                    <span class="kali-prompt">┌──(kali㉿unso)-[~]$</span>
+                    <input type="text" id="kaliInput" class="kali-input" placeholder="Escribí un comando (ej: nmap 192.168.1.1)..." autocomplete="off">
+                </div>
+            </div>
+        </section>
+
+        <!-- CALCULADORA DE SUBNETEO -->
+        <section id="subneteo" class="section-block">
+            <div class="section-header">
+                <h2>🌐 Calculadora de Subneteo IPv4</h2>
+                <p>Ingresá una dirección IP y su prefijo CIDR para calcular subred, broadcast y rango de hosts.</p>
+            </div>
+
+            <div class="subnet-card">
+                <div class="subnet-controls">
+                    <div class="field">
+                        <label for="ipInput">Dirección IPv4</label>
+                        <input type="text" id="ipInput" value="192.168.10.25" placeholder="Ej: 192.168.1.0">
+                    </div>
+
+                    <div class="field">
+                        <label for="cidrSelect">Máscara / Prefijo (CIDR)</label>
+                        <select id="cidrSelect"></select>
+                    </div>
+
+                    <button type="button" class="tool-action" style="padding: 0.72rem 1.35rem;" onclick="calcularSubred()">
+                        Calcular Subred
+                    </button>
+                </div>
+
+                <div class="subnet-results" id="subnetResults"></div>
+            </div>
+        </section>
+
+        <!-- LABORATORIO SQL / BASE DE DATOS SIN DESCARGAS -->
+        <section id="sql-lab" class="section-block">
+            <div class="section-header">
+                <h2>🐬 Laboratorio MySQL / Base de Datos (Sin Descargas)</h2>
+                <p>Escribí tus consultas SQL y ejecutalas directo en el navegador, sin instalar XAMPP ni registrarte.</p>
+            </div>
+
+            <div class="subnet-card">
+                <div class="field" style="margin-bottom: 1rem;">
+                    <label for="sqlEditor">Consola SQL (tabla de ejemplo <code>alumnos_unso</code> cargada)</label>
+                    <textarea id="sqlEditor" rows="5" style="width:100%; padding:0.85rem; border-radius:8px; border:1px solid var(--border); background:#050a14; color:#e2e8f0; font-family:var(--font-mono); font-size:0.95rem; outline:none; line-height:1.5;">SELECT * FROM alumnos_unso WHERE materia = 'Bases de Datos';</textarea>
+                </div>
+
+                <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+                    <button type="button" class="tool-action" onclick="ejecutarSQL()">▶ Ejecutar SQL</button>
+                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('SELECT * FROM alumnos_unso;')">Ver toda la tabla</button>
+                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('INSERT INTO alumnos_unso VALUES (4, \'Lucía Gómez\', \'Redes\', 9);\nSELECT * FROM alumnos_unso;')">Probar INSERT</button>
+                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('SELECT * FROM alumnos_unso WHERE nota >= 8 ORDER BY nota DESC;')">Notas altas (&gt;= 8)</button>
+                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('UPDATE alumnos_unso SET nota = 10 WHERE id = 1;\nSELECT * FROM alumnos_unso;')">Probar UPDATE</button>
+                </div>
+
+                <div id="sqlResultado" style="overflow-x:auto; background:#050a14; border:1px solid var(--border); border-radius:10px; padding:1.2rem; font-family:var(--font-mono); font-size:0.9rem; color:#cbd5e1; min-height:80px;">
+                    Listo para ejecutar consultas.
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL / VISOR EMBEBIDO -->
+    <div class="workspace-modal" id="workspaceModal">
+        <div class="workspace-container">
+            <div class="workspace-head">
+                <div class="workspace-title">
+                    <span id="workspaceIcon">💻</span>
+                    <span id="workspaceName">Visor de Herramienta</span>
+                </div>
+                <div class="workspace-actions">
+                    <a id="workspaceExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="workspace-btn-ctrl">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir en pestaña nueva
+                    </a>
+                    <button class="workspace-close-btn" id="workspaceCloseBtn" title="Cerrar visor">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="workspace-iframe-box">
+                <iframe id="workspaceIframe" src="about:blank" title="Visor de Aplicación" allow="fullscreen; clipboard-read; clipboard-write;"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVEGACIÓN INFERIOR PARA CELULARES -->
+    <nav class="mobile-bottom-nav">
+        <a href="#inicio" class="mobile-nav-item active">
+            <i class="fa-solid fa-house"></i>
+            <span>Inicio</span>
+        </a>
+        <a href="#herramientas" class="mobile-nav-item">
+            <i class="fa-solid fa-terminal"></i>
+            <span>Tools</span>
+        </a>
+        <a href="#kali" class="mobile-nav-item">
+            <i class="fa-solid fa-dragon"></i>
+            <span>Kali</span>
+        </a>
+        <a href="#subneteo" class="mobile-nav-item">
+            <i class="fa-solid fa-network-wired"></i>
+            <span>Subnet</span>
+        </a>
+        <a href="#sql-lab" class="mobile-nav-item">
+            <i class="fa-solid fa-database"></i>
+            <span>SQL</span>
+        </a>
+    </nav>
+
+    <footer>
+        CONEXIÓN UNSO • Portal sólo para alumnos • Herramientas de estudio y laboratorio
+    </footer>
+
+    <script>
+        // 1. TARJETAS DE ACCESO DIRECTO
+        const herramientas = [
+            {
+                id: "phpmyadmin",
+                icono: "🗄️",
+                nombre: "phpMyAdmin",
+                descripcion: "Gestor visual de bases de datos MariaDB/MySQL en tu servidor local.",
+                url: "http://localhost/phpmyadmin",
+                boton: "Abrir phpMyAdmin ↗",
+                canEmbed: false
+            },
+            {
+                id: "mysql",
+                icono: "🐬",
+                nombre: "MySQL",
+                descripcion: "Entorno práctico para probar consultas SQL y documentación oficial.",
+                url: "#sql-lab",
+                boton: "Probar en SQL Lab ↓",
+                interna: true,
+                canEmbed: false
+            },
+            {
+                id: "kali",
+                icono: "🐉",
+                nombre: "Kali Linux",
+                descripcion: "Acceso a consola interactiva de ciberseguridad o entorno Kali en la nube.",
+                url: "#kali",
+                boton: "Ir a Kali Linux ↓",
+                interna: true,
+                canEmbed: false
+            },
+            {
+                id: "linux",
+                icono: "🐧",
+                nombre: "Linux Terminal Web",
+                descripcion: "Consola Linux Alpine completa en el navegador para comandos Bash.",
+                url: "https://bellard.org/jslinux/vm.html?url=alpine-x86.cfg&mem=192",
+                boton: "Abrir Linux ↗",
+                canEmbed: true
+            },
+            {
+                id: "scilab",
+                icono: "📐",
+                nombre: "Scilab",
+                descripcion: "Software de cálculo numérico, matrices y simulaciones matemáticas.",
+                url: "https://www.scilab.org/download/latest",
+                boton: "Abrir Scilab ↗",
+                canEmbed: false
+            },
+            {
+                id: "geogebra",
+                icono: "📈",
+                nombre: "GeoGebra",
+                descripcion: "Calculadora gráfica interactiva para funciones y análisis matemático.",
+                url: "https://www.geogebra.org/calculator",
+                boton: "Abrir GeoGebra ↗",
+                canEmbed: true
+            },
+            {
+                id: "excalidraw",
+                icono: "✏️",
+                nombre: "Excalidraw",
+                descripcion: "Pizarra para diagramar topologías de red, firewalls y flujos de ataques.",
+                url: "https://excalidraw.com",
+                boton: "Abrir Excalidraw ↗",
+                canEmbed: true
+            }
+        ];
+
+        const grid = document.getElementById("toolsGrid");
+        grid.innerHTML = herramientas.map(item => `
+            <div class="tool-card">
+                <div>
+                    <div class="tool-top">
+                        <span class="tool-icon">${item.icono}</span>
+                        <h3>${item.nombre}</h3>
+                    </div>
+                    <p>${item.descripcion}</p>
+                </div>
+                <div class="tool-action-row">
+                    <a href="${item.url}" ${item.interna ? '' : 'target="_blank" rel="noopener noreferrer"'} class="tool-action">
+                        ${item.boton}
+                    </a>
+                    ${item.canEmbed ? `
+                        <button class="tool-btn-embed" onclick="openWorkspace('${item.id}')" title="Usar en pantalla completa">
+                            <i class="fa-solid fa-window-maximize"></i> Usar aquí
+                        </button>
+                    ` : ''}
+                </div>
+            </div>
+        `).join("");
+
+        // 2. SIMULADOR DE CONSOLA KALI LINUX
+        const kaliInput = document.getElementById("kaliInput");
+        const kaliOutput = document.getElementById("kaliOutput");
+
+        const respuestasKali = {
+            "help": "Comandos disponibles:\n  ifconfig       -> Ver interfaces de red e IP local\n  nmap <ip>      -> Simular escaneo de puertos abiertos\n  ping <host>    -> Verificar conectividad ICMP\n  whois <dom>    -> Consultar información de dominio\n  ls -la         -> Listar archivos del laboratorio\n  whoami         -> Ver usuario actual\n  clear          -> Limpiar pantalla",
+            "ifconfig": "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500\n        inet 10.0.2.15  netmask 255.255.255.0  broadcast 10.0.2.255\n        ether 08:00:27:4e:9a:1c  txqueuelen 1000  (Ethernet)",
+            "ls": "diccionarios/   escaneos_nmap/   notas_redes.txt   practica_sql.sql",
+            "ls -la": "drwxr-xr-x 4 kali kali 4096 nov 26 16:30 .\ndrwxr-xr-x 3 root root 4096 nov 01 10:00 ..\ndrwxr-xr-x 2 kali kali 4096 nov 20 18:12 diccionarios\n-rw-r--r-- 1 kali kali  842 nov 25 21:05 notas_redes.txt\n-rw-r--r-- 1 kali kali 1290 nov 26 14:20 practica_sql.sql",
+            "whoami": "kali (alumnos-ciberseguridad-unso)"
+        };
+
+        kaliInput.addEventListener("keydown", function(e) {
+            if (e.key === "Enter") {
+                const cmdRaw = kaliInput.value.trim();
+                const cmd = cmdRaw.toLowerCase();
+                if (!cmdRaw) return;
+
+                kaliOutput.textContent += `\n┌──(kali㉿unso)-[~]$ ${cmdRaw}\n`;
+
+                if (cmd === "clear") {
+                    kaliOutput.textContent = "";
+                } else if (respuestasKali[cmd]) {
+                    kaliOutput.textContent += respuestasKali[cmd] + "\n";
+                } else if (cmd.startsWith("nmap")) {
+                    const target = cmdRaw.split(" ")[1] || "192.168.1.1";
+                    kaliOutput.textContent += `Starting Nmap 7.94SVN at 2026-11-26 16:35 ART\nNmap scan report for ${target}\nHost is up (0.0021s latency).\nPORT     STATE SERVICE  VERSION\n22/tcp   open  ssh      OpenSSH 9.2p1 Debian\n80/tcp   open  http     Apache httpd 2.4.57\n443/tcp  open  ssl/http Apache httpd 2.4.57\n3306/tcp open  mysql    MySQL 8.0.35\nNmap done: 1 IP address (1 host up) scanned in 0.48 seconds\n`;
+                } else if (cmd.startsWith("ping")) {
+                    const target = cmdRaw.split(" ")[1] || "unso.edu.ar";
+                    kaliOutput.textContent += `PING ${target} (172.67.180.12) 56(84) bytes of data.\n64 bytes from ${target}: icmp_seq=1 ttl=57 time=14.2 ms\n64 bytes from ${target}: icmp_seq=2 ttl=57 time=13.8 ms\n--- ${target} ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss\n`;
+                } else if (cmd.startsWith("whois")) {
+                    const dom = cmdRaw.split(" ")[1] || "unso.edu.ar";
+                    kaliOutput.textContent += `Domain Name: ${dom}\nRegistrar: NIC Argentina / Red Interuniversitaria (RIU)\nTitular: Universidad Nacional Raul Scalabrini Ortiz\nStatus: active / verified\nName Server: ns1.riu.edu.ar\n`;
+                } else {
+                    kaliOutput.textContent += `bash: ${cmdRaw.split(" ")[0]}: orden no encontrada. Escribí 'help' para ver opciones.\n`;
+                }
+
+                kaliInput.value = "";
+                kaliOutput.scrollTop = kaliOutput.scrollHeight;
+            }
+        });
+
+        // 3. CALCULADORA DE SUBNETEO IPv4
+        const cidrSelect = document.getElementById("cidrSelect");
+        for (let i = 8; i <= 30; i++) {
+            const maskInt = (0xffffffff << (32 - i)) >>> 0;
+            const maskStr = [
+                (maskInt >>> 24) & 255,
+                (maskInt >>> 16) & 255,
+                (maskInt >>> 8) & 255,
+                maskInt & 255
+            ].join(".");
+            const opt = document.createElement("option");
+            opt.value = i;
+            opt.textContent = `/${i} (${maskStr})`;
+            if (i === 24) opt.selected = true;
+            cidrSelect.appendChild(opt);
+        }
+
+        function intToIp(int) {
+            return [
+                (int >>> 24) & 255,
+                (int >>> 16) & 255,
+                (int >>> 8) & 255,
+                int & 255
+            ].join(".");
+        }
+
+        function calcularSubred() {
+            const ipVal = document.getElementById("ipInput").value.trim();
+            const cidr = parseInt(cidrSelect.value, 10);
+            const parts = ipVal.split(".");
+
+            if (parts.length !== 4 || parts.some(p => isNaN(p) || p < 0 || p > 255 || p === "")) {
+                alert("Ingresá una dirección IPv4 válida (ejemplo: 192.168.10.25)");
+                return;
+            }
+
+            const ipInt = ((parseInt(parts[0]) << 24) | (parseInt(parts[1]) << 16) | (parseInt(parts[2]) << 8) | parseInt(parts[3])) >>> 0;
+            const maskInt = (0xffffffff << (32 - cidr)) >>> 0;
+            const wildcardInt = (~maskInt) >>> 0;
+            const networkInt = (ipInt & maskInt) >>> 0;
+            const broadcastInt = (networkInt | wildcardInt) >>> 0;
+            const firstHostInt = (networkInt + 1) >>> 0;
+            const lastHostInt = (broadcastInt - 1) >>> 0;
+            const usableHosts = Math.pow(2, 32 - cidr) - 2;
+
+            const datos = [
+                { titulo: "Dirección de Red", valor: `${intToIp(networkInt)}/${cidr}` },
+                { titulo: "Máscara de Subred", valor: intToIp(maskInt) },
+                { titulo: "Máscara Wildcard", valor: intToIp(wildcardInt) },
+                { titulo: "Dirección de Broadcast", valor: intToIp(broadcastInt) },
+                { titulo: "Primer Host Utilizable", valor: intToIp(firstHostInt) },
+                { titulo: "Último Host Utilizable", valor: intToIp(lastHostInt) },
+                { titulo: "Hosts Útiles por Subred", valor: usableHosts.toLocaleString("es-AR") },
+                { titulo: "Clase / Tipo", valor: parts[0] == 10 || (parts[0] == 172 && parts[1] >= 16 && parts[1] <= 31) || (parts[0] == 192 && parts[1] == 168) ? "IP Privada (LAN)" : "IP Pública" }
+            ];
+
+            document.getElementById("subnetResults").innerHTML = datos.map(d => `
+                <div class="res-item">
+                    <span>${d.titulo}</span>
+                    <strong>${d.valor}</strong>
+                </div>
+            `).join("");
+        }
+
+        // Ejecutar cálculo inicial
+        calcularSubred();
+
+        // 4. LABORATORIO MYSQL / BASE DE DATOS EN MEMORIA
+        let tablaAlumnos = [
+            { id: 1, nombre: "Martín Benítez", materia: "Bases de Datos", nota: 8 },
+            { id: 2, nombre: "Sofía Rossi", materia: "Ciberseguridad", nota: 10 },
+            { id: 3, nombre: "Tomás Álvarez", materia: "Bases de Datos", nota: 7 }
+        ];
+
+        window.cargarEjemploSQL = function(query) {
+            document.getElementById("sqlEditor").value = query;
+            ejecutarSQL();
+        };
+
+        window.ejecutarSQL = function() {
+            const rawCode = document.getElementById("sqlEditor").value.trim();
+            const salida = document.getElementById("sqlResultado");
+            if (!rawCode) {
+                salida.innerHTML = '<span style="color:#f87171;">⚠️ Por favor ingresá una consulta SQL.</span>';
+                return;
+            }
+
+            const t0 = performance.now();
+            const sentencias = rawCode.split(";").map(s => s.trim()).filter(s => s.length > 0);
+            let ultimoResultado = null;
+            let mensajeEstado = "";
+
+            try {
+                for (let s of sentencias) {
+                    const low = s.toLowerCase();
+
+                    // INSERT INTO alumnos_unso VALUES (...)
+                    if (low.startsWith("insert into")) {
+                        const valsMatch = s.match(/values\s*\((.+?)\)/i);
+                        if (valsMatch) {
+                            const rawValues = valsMatch[1].split(",").map(v => {
+                                let t = v.trim();
+                                if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"'))) {
+                                    return t.slice(1, -1);
+                                }
+                                return isNaN(t) ? t : Number(t);
+                            });
+                            const nuevo = {
+                                id: rawValues[0] || tablaAlumnos.length + 1,
+                                nombre: String(rawValues[1] || "Alumno Nuevo"),
+                                materia: String(rawValues[2] || "Ciberseguridad"),
+                                nota: Number(rawValues[3] || 7)
+                            };
+                            tablaAlumnos.push(nuevo);
+                            mensajeEstado += `✓ 1 fila insertada correctamente (id ${nuevo.id}).<br>`;
+                        }
+                    } 
+                    // UPDATE alumnos_unso SET ...
+                    else if (low.startsWith("update")) {
+                        const setMatch = s.match(/set\s+([a-zA-Z0-9_]+)\s*=\s*(.+?)(?:\s+where\s+(.+))?$/i);
+                        if (setMatch) {
+                            const [, col, valRaw, whereRaw] = setMatch;
+                            let val = valRaw.trim();
+                            if ((val.startsWith("'") && val.endsWith("'")) || (val.startsWith('"') && val.endsWith('"'))) {
+                                val = val.slice(1, -1);
+                            } else if (!isNaN(val)) {
+                                val = Number(val);
+                            }
+                            let afectas = 0;
+                            tablaAlumnos.forEach(row => {
+                                let match = true;
+                                if (whereRaw) {
+                                    const wParts = whereRaw.split("=");
+                                    if (wParts.length === 2) {
+                                        const wCol = wParts[0].trim();
+                                        let wVal = wParts[1].trim().replace(/['"]/g, "");
+                                        match = String(row[wCol]) === String(wVal);
+                                    }
+                                }
+                                if (match) {
+                                    row[col] = val;
+                                    afectas++;
+                                }
+                            });
+                            mensajeEstado += `✓ ${afectas} fila(s) actualizada(s).<br>`;
+                        }
+                    }
+                    // DELETE FROM alumnos_unso WHERE ...
+                    else if (low.startsWith("delete from")) {
+                        const whereMatch = s.match(/where\s+(.+)$/i);
+                        if (whereMatch) {
+                            const wParts = whereMatch[1].split("=");
+                            if (wParts.length === 2) {
+                                const wCol = wParts[0].trim();
+                                let wVal = wParts[1].trim().replace(/['"]/g, "");
+                                const lenPrev = tablaAlumnos.length;
+                                tablaAlumnos = tablaAlumnos.filter(row => String(row[wCol]) !== String(wVal));
+                                mensajeEstado += `✓ ${lenPrev - tablaAlumnos.length} fila(s) eliminada(s).<br>`;
+                            }
+                        }
+                    }
+                    // SELECT ...
+                    else if (low.startsWith("select")) {
+                        let filas = [...tablaAlumnos];
+
+                        // WHERE
+                        const whereMatch = s.match(/where\s+(.+?)(?:\s+order\s+by|\s*$)/i);
+                        if (whereMatch) {
+                            const cond = whereMatch[1].trim();
+                            const opMatch = cond.match(/([a-zA-Z0-9_]+)\s*(=|>=|<=|>|<|like)\s*['"]?([^'"]+)['"]?/i);
+                            if (opMatch) {
+                                const [, col, op, val] = opMatch;
+                                filas = filas.filter(r => {
+                                    const rv = r[col];
+                                    const numRv = Number(rv);
+                                    const numV = Number(val);
+                                    if (op === "=") return String(rv).toLowerCase() === val.toLowerCase();
+                                    if (op === "like") return String(rv).toLowerCase().includes(val.toLowerCase());
+                                    if (op === ">=") return numRv >= numV;
+                                    if (op === "<=") return numRv <= numV;
+                                    if (op === ">") return numRv > numV;
+                                    if (op === "<") return numRv < numV;
+                                    return true;
+                                });
+                            }
+                        }
+
+                        // ORDER BY
+                        const orderMatch = s.match(/order\s+by\s+([a-zA-Z0-9_]+)(?:\s+(asc|desc))?/i);
+                        if (orderMatch) {
+                            const col = orderMatch[1];
+                            const desc = orderMatch[2] && orderMatch[2].toLowerCase() === "desc";
+                            filas.sort((a, b) => {
+                                if (a[col] < b[col]) return desc ? 1 : -1;
+                                if (a[col] > b[col]) return desc ? -1 : 1;
+                                return 0;
+                            });
+                        }
+
+                        ultimoResultado = filas;
+                    }
+                }
+
+                const t1 = performance.now();
+                const diffSeg = ((t1 - t0) / 1000).toFixed(4);
+
+                if (ultimoResultado) {
+                    let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; color:#00ff88; font-size:0.84rem;">
+                        <span>✓ ${ultimoResultado.length} fila(s) devuelta(s) (${diffSeg} seg)</span>
+                        <span style="color:#94a3b8;">Tabla: alumnos_unso (MySQL)</span>
+                    </div>`;
+
+                    if (mensajeEstado) {
+                        html += `<div style="margin-bottom:0.75rem; color:#38bdf8; font-size:0.84rem;">${mensajeEstado}</div>`;
+                    }
+
+                    if (ultimoResultado.length === 0) {
+                        html += '<div style="padding:1rem; text-align:center; color:#94a3b8;">Conjunto vacío (0 registros coincidentes).</div>';
+                    } else {
+                        html += `<table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.88rem;">
+                            <thead>
+                                <tr style="border-bottom:1px solid #38bdf8; color:#22d3ee; background:rgba(34,211,238,0.1);">
+                                    <th style="padding:0.6rem 0.8rem;">id</th>
+                                    <th style="padding:0.6rem 0.8rem;">nombre</th>
+                                    <th style="padding:0.6rem 0.8rem;">materia</th>
+                                    <th style="padding:0.6rem 0.8rem;">nota</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                        html += ultimoResultado.map(r => `
+                            <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                                <td style="padding:0.55rem 0.8rem; color:#94a3b8;">${r.id}</td>
+                                <td style="padding:0.55rem 0.8rem; font-weight:600; color:#ffffff;">${r.nombre}</td>
+                                <td style="padding:0.55rem 0.8rem; color:#22d3ee;">${r.materia}</td>
+                                <td style="padding:0.55rem 0.8rem; font-weight:700; color:${r.nota >= 8 ? '#00ff88' : '#f59e0b'};">${r.nota}</td>
+                            </tr>
+                        `).join("");
+                        html += `</tbody></table>`;
+                    }
+
+                    salida.innerHTML = html;
+                } else if (mensajeEstado) {
+                    salida.innerHTML = `<div style="color:#00ff88;">${mensajeEstado}</div>`;
+                } else {
+                    salida.innerHTML = '<span style="color:#94a3b8;">Consulta ejecutada sin salida tabular.</span>';
+                }
+            } catch (err) {
+                salida.innerHTML = `<span style="color:#f87171;">⚠️ Error de sintaxis en la consulta SQL: ${err.message}</span>`;
+            }
+        };
+
+        // Ejecutar consulta SQL inicial
+        ejecutarSQL();
+
+        // 5. CONTROL DEL VISOR DE HERRAMIENTAS (WORKSPACE MODAL)
+        const modal = document.getElementById("workspaceModal");
+        const iframe = document.getElementById("workspaceIframe");
+        const modalName = document.getElementById("workspaceName");
+        const modalIcon = document.getElementById("workspaceIcon");
+        const externalLink = document.getElementById("workspaceExternalLink");
+        const closeBtn = document.getElementById("workspaceCloseBtn");
+
+        window.openWorkspace = function(toolId) {
+            const tool = herramientas.find(t => t.id === toolId);
+            if (!tool) return;
+
+            modalName.textContent = tool.nombre;
+            modalIcon.textContent = tool.icono;
+            externalLink.href = tool.url;
+            iframe.src = tool.url;
+            modal.classList.add("active");
+            document.body.style.overflow = "hidden";
+        };
+
+        function closeWorkspace() {
+            modal.classList.remove("active");
+            iframe.src = "about:blank";
+            document.body.style.overflow = "";
+        }
+
+        closeBtn.addEventListener("click", closeWorkspace);
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) closeWorkspace();
+        });
+        window.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeWorkspace();
+        });
+    </script>
+</body>
+</html>
