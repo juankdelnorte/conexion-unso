@@ -2,10 +2,10 @@
   "version": 2,
   "name": "conexion-unso",
   "cleanUrls": true,
-  "routes": [
+  "rewrites": [
     {
-      "src": "/(.*)",
-      "dest": "/index.html"
+      "source": "/gestion-db",
+      "destination": "/gestion-db.html"
     }
   ]
 }

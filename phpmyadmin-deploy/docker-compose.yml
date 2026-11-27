@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  # Servicio phpMyAdmin configurado para iframe desde Vercel
+  phpmyadmin:
+    build: .
+    container_name: unso-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - PMA_ARBITRARY=0
+      - PMA_HOST=mysql
+      - PMA_PORT=3306
+      - PMA_BLOWFISH_SECRET=unso_ciberseguridad_pma_secret_key_32bytes_long!
+      - ALLOWED_DOMAINS=https://*.vercel.app https://conexion-unso.vercel.app http://localhost:3000
+    depends_on:
+      - mysql
+
+  # Base de datos MySQL de ejemplo (puedes omitirla si usas una externa como Railway, Aiven o Supabase)
+  mysql:
+    image: mysql:8.0
+    container_name: unso-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secure_password_unso
+      MYSQL_DATABASE: ciberseguridad_unso
+      MYSQL_USER: alumno_unso
+      MYSQL_PASSWORD: alumno_password_2026
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+volumes:
+  mysql_data:

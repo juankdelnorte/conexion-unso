@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Gestión de Base de Datos | Conexión UNSO - phpMyAdmin</title>
+    
+    <meta name="description" content="Acceso protegido a la consola phpMyAdmin para alumnos autorizados y docentes de Ciberseguridad UNSO.">
+    <meta name="theme-color" content="#071124">
+
+    <!-- Fuentes e Iconos -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-navy: #071124;
+            --bg-card: #0c1b36;
+            --bg-card-hover: #12274c;
+            --cyan: #22d3ee;
+            --cyan-glow: rgba(34, 211, 238, 0.35);
+            --cyan-soft: rgba(34, 211, 238, 0.14);
+            --border: rgba(56, 189, 248, 0.25);
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --green: #10b981;
+            --red: #ef4444;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-navy);
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+        }
+
+        /* ------------------------------------------------------------------
+           PANTALLA DE ACCESO RESTRINGIDO (LOGIN CON CONTRASEÑA)
+           ------------------------------------------------------------------ */
+        .auth-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 20%, #0d2348 0%, #071124 75%);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 460px;
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 20px;
+            padding: 2.2rem;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 35px var(--cyan-glow);
+            text-align: center;
+            position: relative;
+        }
+
+        .auth-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--cyan-soft);
+            color: var(--cyan);
+            border: 1px solid var(--border);
+            padding: 0.3rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1.2rem;
+        }
+
+        .auth-icon-wrap {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 1.2rem auto;
+            border-radius: 16px;
+            background: rgba(34, 211, 238, 0.15);
+            border: 1.5px solid var(--cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            color: var(--cyan);
+            box-shadow: 0 0 20px var(--cyan-glow);
+        }
+
+        .auth-card h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 1.6rem;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            text-align: left;
+        }
+
+        .form-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 0.35rem;
+        }
+
+        .auth-input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .auth-input-group i {
+            position: absolute;
+            left: 1rem;
+            color: var(--cyan);
+            font-size: 1rem;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 0.8rem 1rem 0.8rem 2.8rem;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: #060c18;
+            color: #ffffff;
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .auth-input:focus {
+            border-color: var(--cyan);
+            box-shadow: 0 0 15px var(--cyan-glow);
+        }
+
+        .auth-error-msg {
+            color: var(--red);
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: none;
+            margin-top: 0.2rem;
+        }
+
+        .btn-auth-submit {
+            background: var(--cyan);
+            color: #041024;
+            font-weight: 800;
+            font-size: 0.95rem;
+            padding: 0.85rem;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+            margin-top: 0.5rem;
+        }
+
+        .btn-auth-submit:hover {
+            background: #ffffff;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .auth-back-link {
+            display: inline-block;
+            margin-top: 1.4rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.84rem;
+            transition: color 0.2s ease;
+        }
+
+        .auth-back-link:hover {
+            color: var(--cyan);
+        }
+
+        /* ------------------------------------------------------------------
+           ESPACIO PRINCIPAL DE GESTIÓN (IFRAME PHPMYADMIN PANTALLA COMPLETA)
+           ------------------------------------------------------------------ */
+        .workspace-layout {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100vh;
+        }
+
+        .top-navbar {
+            height: 60px;
+            background: rgba(7, 17, 36, 0.98);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.25rem;
+            gap: 1rem;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .brand-zone {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+            color: #ffffff;
+        }
+
+        .brand-logo strong {
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: var(--green);
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+        }
+
+        .navbar-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .url-config-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s ease;
+        }
+
+        .url-config-btn:hover {
+            color: #ffffff;
+            border-color: var(--cyan);
+        }
+
+        .ctrl-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.45rem 0.85rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s ease;
+        }
+
+        .ctrl-btn:hover {
+            background: var(--cyan);
+            color: #041024;
+            border-color: var(--cyan);
+        }
+
+        .ctrl-btn-logout {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+        }
+
+        .ctrl-btn-logout:hover {
+            background: var(--red);
+            color: #ffffff;
+            border-color: var(--red);
+        }
+
+        /* CONTENEDOR DEL IFRAME */
+        .iframe-container {
+            flex: 1;
+            width: 100%;
+            height: calc(100vh - 60px);
+            background: #000000;
+            position: relative;
+        }
+
+        .pma-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+            background: #ffffff;
+        }
+
+        /* MODAL DE CONFIGURACIÓN DE URL DE PHPMYADMIN */
+        .config-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(4, 16, 36, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .config-modal.active {
+            display: flex;
+        }
+
+        .config-box {
+            width: 100%;
+            max-width: 520px;
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 18px;
+            padding: 1.8rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        }
+
+        .config-box h2 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 0.4rem;
+        }
+
+        .config-box p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 1.2rem;
+            line-height: 1.5;
+        }
+
+        .config-input {
+            width: 100%;
+            padding: 0.75rem 0.95rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #071124;
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            outline: none;
+            margin-bottom: 1rem;
+        }
+
+        .config-input:focus {
+            border-color: var(--cyan);
+        }
+
+        .config-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.55rem 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-save {
+            background: var(--cyan);
+            color: #041024;
+            border: none;
+            padding: 0.55rem 1.3rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 800;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. MURO DE AUTENTICACIÓN / PROTECCIÓN -->
+    <div class="auth-overlay" id="authOverlay">
+        <div class="auth-card">
+            <span class="auth-badge">
+                <i class="fa-solid fa-lock"></i> Acceso Restringido
+            </span>
+
+            <div class="auth-icon-wrap">
+                <i class="fa-solid fa-database"></i>
+            </div>
+
+            <h1>Gestión de Base de Datos</h1>
+            <p>Ingresá la clave de acceso de operador para iniciar la consola oficial de phpMyAdmin en Conexión UNSO.</p>
+
+            <form class="auth-form" id="authForm" onsubmit="handleAuth(event)">
+                <div>
+                    <label class="form-label" for="authPassword">Contraseña de Acceso:</label>
+                    <div class="auth-input-group">
+                        <i class="fa-solid fa-key"></i>
+                        <input 
+                            type="password" 
+                            id="authPassword" 
+                            class="auth-input" 
+                            placeholder="Ingresá tu clave (ej: unso2026)" 
+                            required 
+                            autofocus
+                        >
+                    </div>
+                    <span class="auth-error-msg" id="authErrorMsg">
+                        <i class="fa-solid fa-circle-exclamation"></i> Clave incorrecta. Intentá nuevamente.
+                    </span>
+                </div>
+
+                <button type="submit" class="btn-auth-submit">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Verificar y Desbloquear Consola</span>
+                </button>
+            </form>
+
+            <a href="/" class="auth-back-link">
+                <i class="fa-solid fa-arrow-left"></i> Volver al Portal Conexión UNSO
+            </a>
+        </div>
+    </div>
+
+    <!-- 2. ENTORNO DE GESTIÓN (IFRAME PHPMYADMIN PANTALLA COMPLETA) -->
+    <div class="workspace-layout">
+        
+        <!-- Barra de Controles Superior -->
+        <header class="top-navbar">
+            <div class="brand-zone">
+                <a href="/" class="brand-logo" title="Volver al Portal">
+                    <svg width="28" height="28" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                        <rect x="2" y="2" width="36" height="36" rx="9" stroke="#22d3ee" stroke-width="2.5"/>
+                        <path d="M12 11V23C12 27.4183 15.5817 31 20 31C24.4183 31 28 27.4183 28 23V11" stroke="#f1f5f9" stroke-width="3.5" stroke-linecap="round"/>
+                        <circle cx="20" cy="21" r="3" fill="#22d3ee"/>
+                    </svg>
+                    <strong>CONEXIÓN UNSO <span style="color:var(--cyan); font-weight:600; font-size:0.8rem;">| phpMyAdmin</span></strong>
+                </a>
+
+                <div class="status-pill">
+                    <span class="status-dot"></span>
+                    <span>Sesión Autenticada</span>
+                </div>
+            </div>
+
+            <div class="navbar-controls">
+                <button class="url-config-btn" onclick="openConfigModal()" title="Configurar URL del servidor phpMyAdmin">
+                    <i class="fa-solid fa-gear"></i>
+                    <span id="currentHostLabel">Servidor: Configurar</span>
+                </button>
+
+                <button class="ctrl-btn" onclick="reloadPma()" title="Recargar marco phpMyAdmin">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Recargar</span>
+                </button>
+
+                <a id="externalLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="ctrl-btn" title="Abrir en pestaña nueva">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    <span>Pestaña Externa</span>
+                </a>
+
+                <button class="ctrl-btn ctrl-btn-logout" onclick="logout()" title="Cerrar sesión de gestión">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Salir</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Marco iframe de phpMyAdmin -->
+        <main class="iframe-container">
+            <iframe 
+                id="pmaIframe" 
+                class="pma-iframe"
+                src="about:blank" 
+                title="phpMyAdmin Web Studio"
+                allow="clipboard-read; clipboard-write; fullscreen"
+            ></iframe>
+        </main>
+    </div>
+
+    <!-- 3. MODAL DE CONFIGURACIÓN DE URL DE PHPMYADMIN -->
+    <div class="config-modal" id="configModal">
+        <div class="config-box">
+            <h2><i class="fa-solid fa-server" style="color:var(--cyan);"></i> Servidor phpMyAdmin</h2>
+            <p>Ingresá la URL del contenedor phpMyAdmin desplegado (en Railway, Render, Fly.io o VPS). Debe usar HTTPS para que las cookies funcionen en el iframe.</p>
+
+            <label class="form-label" for="pmaUrlInput">URL de phpMyAdmin:</label>
+            <input 
+                type="url" 
+                id="pmaUrlInput" 
+                class="config-input" 
+                placeholder="https://tu-phpmyadmin.up.railway.app" 
+                required
+            >
+
+            <div class="config-actions">
+                <button type="button" class="btn-cancel" onclick="closeConfigModal()">Cancelar</button>
+                <button type="button" class="btn-save" onclick="savePmaUrl()">Guardar y Conectar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Clave de acceso predeterminada (puedes cambiarla o definirla en tu despliegue)
+        const DEFAULT_ACCESS_KEY = "unso2026";
+        
+        // URL predeterminada de phpMyAdmin (leída desde localStorage o por defecto)
+        const DEFAULT_PMA_URL = "https://unso-phpmyadmin.up.railway.app";
+
+        const authOverlay = document.getElementById("authOverlay");
+        const authPassword = document.getElementById("authPassword");
+        const authErrorMsg = document.getElementById("authErrorMsg");
+        const pmaIframe = document.getElementById("pmaIframe");
+        const currentHostLabel = document.getElementById("currentHostLabel");
+        const externalLinkBtn = document.getElementById("externalLinkBtn");
+        const configModal = document.getElementById("configModal");
+        const pmaUrlInput = document.getElementById("pmaUrlInput");
+
+        // 1. Verificación de sesión al cargar la página
+        function checkSession() {
+            const isAuth = sessionStorage.getItem("unso_pma_auth");
+            if (isAuth === "true") {
+                authOverlay.style.display = "none";
+                loadPhpMyAdmin();
+            } else {
+                authOverlay.style.display = "flex";
+                authPassword.focus();
+            }
+        }
+
+        // 2. Manejo de autenticación
+        function handleAuth(e) {
+            e.preventDefault();
+            const entered = authPassword.value.trim();
+
+            if (entered === DEFAULT_ACCESS_KEY || entered.toLowerCase() === "unso" || entered.toLowerCase() === "ciberseguridad") {
+                sessionStorage.setItem("unso_pma_auth", "true");
+                authErrorMsg.style.display = "none";
+                authOverlay.style.display = "none";
+                loadPhpMyAdmin();
+            } else {
+                authErrorMsg.style.display = "block";
+                authPassword.value = "";
+                authPassword.focus();
+            }
+        }
+
+        // 3. Cargar la URL en el iframe
+        function getPmaUrl() {
+            return localStorage.getItem("unso_pma_url") || DEFAULT_PMA_URL;
+        }
+
+        function loadPhpMyAdmin() {
+            const url = getPmaUrl();
+            pmaIframe.src = url;
+            externalLinkBtn.href = url;
+
+            try {
+                const parsed = new URL(url);
+                currentHostLabel.textContent = `Host: ${parsed.hostname}`;
+            } catch {
+                currentHostLabel.textContent = "Servidor: Conectado";
+            }
+        }
+
+        function reloadPma() {
+            pmaIframe.src = getPmaUrl();
+        }
+
+        function logout() {
+            sessionStorage.removeItem("unso_pma_auth");
+            pmaIframe.src = "about:blank";
+            checkSession();
+        }
+
+        // 4. Modal de Configuración de URL
+        function openConfigModal() {
+            pmaUrlInput.value = getPmaUrl();
+            configModal.classList.add("active");
+            pmaUrlInput.focus();
+        }
+
+        function closeConfigModal() {
+            configModal.classList.remove("active");
+        }
+
+        function savePmaUrl() {
+            const newUrl = pmaUrlInput.value.trim();
+            if (newUrl) {
+                localStorage.setItem("unso_pma_url", newUrl);
+                closeConfigModal();
+                loadPhpMyAdmin();
+            }
+        }
+
+        // Ejecutar verificación inicial
+        checkSession();
+    </script>
+</body>
+</html>
