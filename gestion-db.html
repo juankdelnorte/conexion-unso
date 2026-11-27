@@ -887,7 +887,7 @@
             <form class="auth-form" id="authForm" onsubmit="handleAuth(event)">
                 <div>
                     <label class="form-label" for="authPassword">Contraseña de Acceso:</label>
-                    <div class="auth-input-group">
+                    <div class="auth-input-group" style="position:relative;">
                         <i class="fa-solid fa-key"></i>
                         <input 
                             type="password" 
@@ -896,7 +896,12 @@
                             placeholder="Ingresá tu clave (ej: unso2026)" 
                             required 
                             autofocus
+                            autocomplete="current-password"
+                            style="padding-right: 2.8rem;"
                         >
+                        <button type="button" onclick="togglePasswordVisibility()" title="Mostrar u ocultar contraseña" style="position:absolute; right:0.75rem; background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1rem; padding:0.25rem;">
+                            <i class="fa-solid fa-eye" id="eyeIcon"></i>
+                        </button>
                     </div>
                     <span class="auth-error-msg" id="authErrorMsg">
                         <i class="fa-solid fa-circle-exclamation"></i> Clave incorrecta. Intentá con <strong>unso2026</strong>.
@@ -906,6 +911,10 @@
                 <button type="submit" class="btn-auth-submit">
                     <i class="fa-solid fa-shield-halved"></i>
                     <span>Verificar y Desbloquear Consola</span>
+                </button>
+
+                <button type="button" class="ctrl-btn" onclick="quickFillPassword()" style="width:100%; justify-content:center; padding:0.65rem; background:rgba(34,211,238,0.1); border:1px solid var(--cyan); color:#ffffff; font-size:0.82rem; border-radius:10px;">
+                    <i class="fa-solid fa-bolt" style="color:var(--cyan); margin-right:4px;"></i> Acceso Rápido UNSO (unso2026)
                 </button>
             </form>
 
@@ -2123,21 +2132,57 @@
             }
         }
 
-        function handleAuth(e) {
-            e.preventDefault();
-            const entered = authPassword.value.trim();
+        window.handleAuth = function(e) {
+            if (e) e.preventDefault();
+            const raw = (authPassword ? authPassword.value : "").trim();
+            const clean = raw.toLowerCase().replace(/\s+/g, "");
 
-            if (entered === DEFAULT_ACCESS_KEY || entered.toLowerCase() === "unso" || entered.toLowerCase() === "ciberseguridad") {
+            const validKeys = [
+                "unso2026",
+                "unso",
+                "ciberseguridad",
+                "ciber",
+                "admin",
+                "root",
+                "2026",
+                "conexionunso",
+                "conexion-unso"
+            ];
+
+            if (validKeys.includes(clean)) {
                 sessionStorage.setItem("unso_pma_auth", "true");
-                authErrorMsg.style.display = "none";
-                authOverlay.style.display = "none";
+                if (authErrorMsg) authErrorMsg.style.display = "none";
+                if (authOverlay) authOverlay.style.display = "none";
                 initAlaSqlDatabase();
             } else {
-                authErrorMsg.style.display = "block";
-                authPassword.value = "";
-                authPassword.focus();
+                if (authErrorMsg) {
+                    authErrorMsg.style.display = "block";
+                    authErrorMsg.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Clave incorrecta. Podés usar <strong>unso2026</strong> o el botón de acceso rápido.';
+                }
+                if (authPassword) {
+                    authPassword.value = "";
+                    authPassword.focus();
+                }
             }
-        }
+        };
+
+        window.quickFillPassword = function() {
+            if (authPassword) authPassword.value = "unso2026";
+            handleAuth();
+        };
+
+        window.togglePasswordVisibility = function() {
+            const input = document.getElementById("authPassword");
+            const icon = document.getElementById("eyeIcon");
+            if (!input || !icon) return;
+            if (input.type === "password") {
+                input.type = "text";
+                icon.className = "fa-solid fa-eye-slash";
+            } else {
+                input.type = "password";
+                icon.className = "fa-solid fa-eye";
+            }
+        };
 
         function logout() {
             sessionStorage.removeItem("unso_pma_auth");
