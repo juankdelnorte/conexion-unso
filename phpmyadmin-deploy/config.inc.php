@@ -42,7 +42,7 @@ if (getenv('MYSQL_SSL') === 'true') {
 
 // Configuración de interfaz
 $cfg['Servers'][$i]['compress'] = false;
-$cfg['Servers'][$i]['AllowNoPassword'] = false;
+$cfg['Servers'][$i]['AllowNoPassword'] = true;
 
 // 6. Opciones generales de phpMyAdmin
 $cfg['UploadDir'] = '';

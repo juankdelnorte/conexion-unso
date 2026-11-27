@@ -23,6 +23,7 @@ header_remove("X-Frame-Options");
 // 4. Configuración de servidor y autenticación
 $i = 1;
 $cfg['Servers'][$i]['auth_type'] = 'cookie';
+$cfg['Servers'][$i]['AllowNoPassword'] = true;
 
 if (getenv('PMA_HOST')) {
     $cfg['Servers'][$i]['host'] = getenv('PMA_HOST');

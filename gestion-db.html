@@ -870,61 +870,7 @@
 </head>
 <body>
 
-    <!-- 1. MURO DE AUTENTICACIÓN / PROTECCIÓN -->
-    <div class="auth-overlay" id="authOverlay">
-        <div class="auth-card">
-            <span class="auth-badge">
-                <i class="fa-solid fa-lock"></i> Acceso Restringido
-            </span>
-
-            <div class="auth-icon-wrap">
-                <i class="fa-solid fa-database"></i>
-            </div>
-
-            <h1>Gestión de Base de Datos</h1>
-            <p>Ingresá la clave de acceso para iniciar la consola SQL y el entorno de bases de datos de Conexión UNSO.</p>
-
-            <form class="auth-form" id="authForm" onsubmit="handleAuth(event)">
-                <div>
-                    <label class="form-label" for="authPassword">Contraseña de Acceso:</label>
-                    <div class="auth-input-group" style="position:relative;">
-                        <i class="fa-solid fa-key"></i>
-                        <input 
-                            type="password" 
-                            id="authPassword" 
-                            class="auth-input" 
-                            placeholder="Ingresá tu clave (ej: unso2026)" 
-                            required 
-                            autofocus
-                            autocomplete="current-password"
-                            style="padding-right: 2.8rem;"
-                        >
-                        <button type="button" onclick="togglePasswordVisibility()" title="Mostrar u ocultar contraseña" style="position:absolute; right:0.75rem; background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1rem; padding:0.25rem;">
-                            <i class="fa-solid fa-eye" id="eyeIcon"></i>
-                        </button>
-                    </div>
-                    <span class="auth-error-msg" id="authErrorMsg">
-                        <i class="fa-solid fa-circle-exclamation"></i> Clave incorrecta. Intentá con <strong>unso2026</strong>.
-                    </span>
-                </div>
-
-                <button type="submit" class="btn-auth-submit">
-                    <i class="fa-solid fa-shield-halved"></i>
-                    <span>Verificar y Desbloquear Consola</span>
-                </button>
-
-                <button type="button" class="ctrl-btn" onclick="quickFillPassword()" style="width:100%; justify-content:center; padding:0.65rem; background:rgba(34,211,238,0.1); border:1px solid var(--cyan); color:#ffffff; font-size:0.82rem; border-radius:10px;">
-                    <i class="fa-solid fa-bolt" style="color:var(--cyan); margin-right:4px;"></i> Acceso Rápido UNSO (unso2026)
-                </button>
-            </form>
-
-            <a href="/" class="auth-back-link">
-                <i class="fa-solid fa-arrow-left"></i> Volver al Portal Conexión UNSO
-            </a>
-        </div>
-    </div>
-
-    <!-- 2. ENTORNO DE GESTIÓN -->
+    <!-- 1. ENTORNO DE GESTIÓN (ACCESO LIBRE PARA ALUMNOS) -->
     <div class="workspace-layout">
         
         <!-- Barra de Controles Superior -->
@@ -973,10 +919,10 @@
                     <span>Exportar .SQL</span>
                 </button>
 
-                <button class="ctrl-btn ctrl-btn-logout" onclick="logout()" title="Cerrar sesión">
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                    <span>Salir</span>
-                </button>
+                <a href="/" class="ctrl-btn ctrl-btn-logout" style="text-decoration:none;" title="Volver al Portal Principal">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Portal UNSO</span>
+                </a>
             </div>
         </header>
 
@@ -1251,13 +1197,9 @@
     </div>
 
     <script>
-        const DEFAULT_ACCESS_KEY = "unso2026";
         let activeDatabase = "ciberseguridad_unso";
         let activeTable = "alumnos_unso";
 
-        const authOverlay = document.getElementById("authOverlay");
-        const authPassword = document.getElementById("authPassword");
-        const authErrorMsg = document.getElementById("authErrorMsg");
         const viewStudio = document.getElementById("viewStudio");
         const viewIframe = document.getElementById("viewIframe");
         const btnModeStudio = document.getElementById("btnModeStudio");
@@ -2120,76 +2062,7 @@
             }
         });
 
-        // 7. AUTENTICACIÓN
-        function checkSession() {
-            const isAuth = sessionStorage.getItem("unso_pma_auth");
-            if (isAuth === "true") {
-                authOverlay.style.display = "none";
-                initAlaSqlDatabase();
-            } else {
-                authOverlay.style.display = "flex";
-                authPassword.focus();
-            }
-        }
-
-        window.handleAuth = function(e) {
-            if (e) e.preventDefault();
-            const raw = (authPassword ? authPassword.value : "").trim();
-            const clean = raw.toLowerCase().replace(/\s+/g, "");
-
-            const validKeys = [
-                "unso2026",
-                "unso",
-                "ciberseguridad",
-                "ciber",
-                "admin",
-                "root",
-                "2026",
-                "conexionunso",
-                "conexion-unso"
-            ];
-
-            if (validKeys.includes(clean)) {
-                sessionStorage.setItem("unso_pma_auth", "true");
-                if (authErrorMsg) authErrorMsg.style.display = "none";
-                if (authOverlay) authOverlay.style.display = "none";
-                initAlaSqlDatabase();
-            } else {
-                if (authErrorMsg) {
-                    authErrorMsg.style.display = "block";
-                    authErrorMsg.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Clave incorrecta. Podés usar <strong>unso2026</strong> o el botón de acceso rápido.';
-                }
-                if (authPassword) {
-                    authPassword.value = "";
-                    authPassword.focus();
-                }
-            }
-        };
-
-        window.quickFillPassword = function() {
-            if (authPassword) authPassword.value = "unso2026";
-            handleAuth();
-        };
-
-        window.togglePasswordVisibility = function() {
-            const input = document.getElementById("authPassword");
-            const icon = document.getElementById("eyeIcon");
-            if (!input || !icon) return;
-            if (input.type === "password") {
-                input.type = "text";
-                icon.className = "fa-solid fa-eye-slash";
-            } else {
-                input.type = "password";
-                icon.className = "fa-solid fa-eye";
-            }
-        };
-
-        function logout() {
-            sessionStorage.removeItem("unso_pma_auth");
-            checkSession();
-        }
-
-        // 8. GESTIÓN Y CONEXIÓN CON PHPMYADMIN EXTERNO (RAILWAY / DOCKER)
+        // 7. GESTIÓN Y CONEXIÓN CON PHPMYADMIN EXTERNO (RAILWAY / DOCKER)
         function getStoredPmaUrl() {
             let url = (localStorage.getItem("unso_pma_url") || "").trim();
             // Sanitizar si accidentalmente se guardó el home de railway.app
@@ -2307,8 +2180,8 @@
             }
         };
 
-        // Iniciar
-        checkSession();
+        // Iniciar directamente sin muros de contraseña
+        initAlaSqlDatabase();
     </script>
 </body>
 </html>
