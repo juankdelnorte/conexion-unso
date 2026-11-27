@@ -1169,11 +1169,25 @@ Escribí 'help' para ver los comandos disponibles (nmap, ifconfig, whois, ls, pi
         // 4. LABORATORIO MYSQL / BASE DE DATOS REAL (ALASQL EN EL NAVEGADOR)
         let activeSqlDatabase = "ciberseguridad_unso";
 
+        function safeEnsureIndexDb(dbName) {
+            if (!dbName) dbName = "ciberseguridad_unso";
+            const clean = dbName.toLowerCase().replace(/[`"']/g, "").trim();
+            if (!alasql.databases[clean]) {
+                try {
+                    alasql(`CREATE DATABASE ${clean};`);
+                } catch (e) {}
+            }
+            try {
+                alasql(`USE ${clean};`);
+            } catch (e) {}
+            activeSqlDatabase = clean;
+            return clean;
+        }
+
         function initIndexAlaSql() {
             try {
                 if (typeof alasql !== "undefined") {
-                    alasql('CREATE DATABASE IF NOT EXISTS ciberseguridad_unso;');
-                    alasql('USE ciberseguridad_unso;');
+                    safeEnsureIndexDb('ciberseguridad_unso');
                     alasql(`CREATE TABLE IF NOT EXISTS alumnos_unso (
                         id INT,
                         nombre STRING,
@@ -1266,20 +1280,54 @@ Escribí 'help' para ver los comandos disponibles (nmap, ifconfig, whois, ls, pi
                     return;
                 }
 
-                // 4. Ejecutar consulta SQL real con AlaSQL
+                // 4. Interceptar CREATE DATABASE para evitar error de 'already exists'
+                if (low.startsWith("create database") || low.startsWith("create schema")) {
+                    const match = rawCode.match(/create\s+(?:database|schema)\s+(?:if\s+not\s+exists\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                    if (match) {
+                        const targetName = match[1].toLowerCase();
+                        const wasExisting = !!alasql.databases[targetName];
+                        safeEnsureIndexDb(targetName);
+                        updateSqlActiveDbLabel();
+                        const diffSeg = ((performance.now() - t0) / 1000).toFixed(4);
+                        const msg = wasExisting ? `Base de datos '${targetName}' ya existía y fue seleccionada.` : `Base de datos '${targetName}' creada con éxito.`;
+                        salida.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; color:#00ff88; margin-bottom:0.5rem; font-size:0.85rem;">
+                            <span>✓ ${msg} (${diffSeg} seg)</span>
+                            <span style="color:#94a3b8;">Base activa: <strong>${activeSqlDatabase}</strong></span>
+                        </div>
+                        <div style="color:#94a3b8; font-size:0.8rem;">Escribí <code>CREATE TABLE ...</code> o <code>SHOW TABLES;</code> para comenzar.</div>`;
+                        return;
+                    }
+                }
+
+                // 5. Interceptar USE
+                if (low.startsWith("use ")) {
+                    const match = rawCode.match(/use\s+[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                    if (match) {
+                        const targetName = match[1].toLowerCase();
+                        safeEnsureIndexDb(targetName);
+                        updateSqlActiveDbLabel();
+                        const diffSeg = ((performance.now() - t0) / 1000).toFixed(4);
+                        salida.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; color:#00ff88; margin-bottom:0.5rem; font-size:0.85rem;">
+                            <span>✓ Base de datos activa cambiada a '${targetName}' (${diffSeg} seg)</span>
+                            <span style="color:#94a3b8;">Base activa: <strong>${activeSqlDatabase}</strong></span>
+                        </div>`;
+                        return;
+                    }
+                }
+
+                // 6. Ejecutar consulta SQL real con AlaSQL
                 const res = alasql(rawCode);
                 const t1 = performance.now();
                 const diffSeg = ((t1 - t0) / 1000).toFixed(4);
 
                 // Detectar si cambió la base de datos o se creó una nueva
                 const useMatch = rawCode.match(/use\s+([a-zA-Z0-9_]+)/i);
-                if (useMatch && alasql.databases[useMatch[1]]) {
-                    activeSqlDatabase = useMatch[1];
+                if (useMatch) {
+                    safeEnsureIndexDb(useMatch[1]);
                 }
-                const createDbMatch = rawCode.match(/create database\s+(?:if not exists\s+)?([a-zA-Z0-9_]+)/i);
+                const createDbMatch = rawCode.match(/create\s+(?:database|schema)\s+(?:if\s+not\s+exists\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
                 if (createDbMatch) {
-                    activeSqlDatabase = createDbMatch[1];
-                    alasql(`USE ${activeSqlDatabase};`);
+                    safeEnsureIndexDb(createDbMatch[1]);
                 }
 
                 updateSqlActiveDbLabel();

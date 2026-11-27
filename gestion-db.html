@@ -1263,12 +1263,30 @@
         const studioTableBody = document.getElementById("studioTableBody");
         const pmaIframe = document.getElementById("pmaIframe");
 
-        // 1. INICIALIZAR BASE DE DATOS REAL CON ALASQL
+        // 1. INICIALIZAR Y ASEGURAR BASE DE DATOS SIN ERROR DE 'ALREADY EXISTS'
+        function safeEnsureDatabase(dbName) {
+            if (!dbName) dbName = "ciberseguridad_unso";
+            const clean = dbName.toLowerCase().replace(/[`"']/g, "").trim();
+            if (!alasql.databases[clean]) {
+                try {
+                    alasql(`CREATE DATABASE ${clean};`);
+                } catch (e) {
+                    // Si ya existía internamente, ignorar
+                }
+            }
+            try {
+                alasql(`USE ${clean};`);
+            } catch (e) {
+                console.warn("Error USE:", e);
+            }
+            activeDatabase = clean;
+            return clean;
+        }
+
         function initAlaSqlDatabase() {
             try {
-                // Crear base de datos inicial
-                alasql('CREATE DATABASE IF NOT EXISTS ciberseguridad_unso;');
-                alasql('USE ciberseguridad_unso;');
+                // Crear o seleccionar base de datos inicial
+                safeEnsureDatabase('ciberseguridad_unso');
 
                 // Tabla alumnos_unso
                 alasql(`CREATE TABLE IF NOT EXISTS alumnos_unso (
@@ -1484,6 +1502,41 @@
                     return;
                 }
 
+                // 4. Interceptar CREATE DATABASE / SCHEMA para evitar error de 'already exists'
+                if (low.startsWith("create database") || low.startsWith("create schema")) {
+                    const match = raw.match(/create\s+(?:database|schema)\s+(?:if\s+not\s+exists\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                    if (match) {
+                        const targetName = match[1].toLowerCase();
+                        const wasExisting = !!alasql.databases[targetName];
+                        safeEnsureDatabase(targetName);
+                        refreshDatabasesUI();
+                        studioFeedback.className = "studio-feedback-bar";
+                        if (wasExisting) {
+                            studioFeedback.innerHTML = `<i class="fa-solid fa-circle-info"></i> La base de datos <strong>${targetName}</strong> ya existía y fue seleccionada como activa.`;
+                        } else {
+                            studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> Base de datos <strong>${targetName}</strong> creada con éxito.`;
+                        }
+                        studioTableHead.innerHTML = "<tr><th>Estado</th><th>Mensaje</th></tr>";
+                        studioTableBody.innerHTML = `<tr><td style="color:var(--green); font-weight:bold;">OK</td><td>Base de datos '${targetName}' lista para usar.</td></tr>`;
+                        return;
+                    }
+                }
+
+                // 5. Interceptar USE
+                if (low.startsWith("use ")) {
+                    const match = raw.match(/use\s+[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                    if (match) {
+                        const targetName = match[1].toLowerCase();
+                        safeEnsureDatabase(targetName);
+                        refreshDatabasesUI();
+                        studioFeedback.className = "studio-feedback-bar";
+                        studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> Base de datos activa cambiada a <strong>${targetName}</strong>.`;
+                        studioTableHead.innerHTML = "<tr><th>Estado</th><th>Mensaje</th></tr>";
+                        studioTableBody.innerHTML = `<tr><td style="color:var(--green); font-weight:bold;">OK</td><td>Base de datos activa: '${targetName}'.</td></tr>`;
+                        return;
+                    }
+                }
+
                 // Ejecutar en AlaSQL (soporta sentencias compuestas separadas por ;)
                 const res = alasql(raw);
                 const t1 = performance.now();
@@ -1493,15 +1546,13 @@
 
                 // Si se crearon bases de datos o tablas, actualizar UI
                 if (low.includes("create database") || low.includes("drop database") || low.includes("use ")) {
-                    // Detectar si cambió la DB activa
-                    const useMatch = raw.match(/use\s+([a-zA-Z0-9_]+)/i);
-                    if (useMatch && alasql.databases[useMatch[1]]) {
-                        activeDatabase = useMatch[1];
+                    const useMatch = raw.match(/use\s+[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                    if (useMatch) {
+                        safeEnsureDatabase(useMatch[1]);
                     }
-                    const createDbMatch = raw.match(/create database\s+(?:if not exists\s+)?([a-zA-Z0-9_]+)/i);
+                    const createDbMatch = raw.match(/create\s+(?:database|schema)\s+(?:if\s+not\s+exists\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
                     if (createDbMatch) {
-                        activeDatabase = createDbMatch[1];
-                        alasql(`USE ${activeDatabase};`);
+                        safeEnsureDatabase(createDbMatch[1]);
                     }
                     refreshDatabasesUI();
                 }
@@ -1581,17 +1632,29 @@
             }
 
             try {
-                alasql(`CREATE DATABASE ${dbName};`);
-                alasql(`USE ${dbName};`);
-                activeDatabase = dbName;
-                activeTable = "";
+                const wasExisting = !!alasql.databases[dbName];
+                safeEnsureDatabase(dbName);
+                const tables = Object.keys(alasql.databases[dbName].tables);
+                activeTable = tables.length > 0 ? tables[0] : "";
                 closeModal("modalNewDb");
                 refreshDatabasesUI();
                 studioFeedback.className = "studio-feedback-bar";
-                studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> Base de datos <strong>${dbName}</strong> creada con éxito.`;
-                studioTableHead.innerHTML = "";
-                studioTableBody.innerHTML = '<tr><td style="padding:1rem; text-align:center; color:var(--text-muted);">Base de datos nueva creada. Podés crear tu primera tabla con el botón <strong>+ Nueva Tabla</strong> arriba.</td></tr>';
+                if (wasExisting) {
+                    studioFeedback.innerHTML = `<i class="fa-solid fa-circle-info"></i> La base de datos <strong>${dbName}</strong> ya existía y fue seleccionada como activa.`;
+                } else {
+                    studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> Base de datos <strong>${dbName}</strong> creada con éxito.`;
+                }
+                if (activeTable) {
+                    studioSqlInput.value = `SELECT * FROM ${activeTable};`;
+                    executeCurrentQuery();
+                } else {
+                    studioTableHead.innerHTML = "";
+                    studioTableBody.innerHTML = '<tr><td style="padding:1rem; text-align:center; color:var(--text-muted);">Base de datos lista. Podés crear tu primera tabla con el botón <strong>+ Nueva Tabla</strong> arriba.</td></tr>';
+                }
             } catch (err) {
+                alert("Error con la base de datos: " + err.message);
+            }
+        };
                 alert("Error al crear la base de datos: " + err.message);
             }
         };
@@ -1789,6 +1852,9 @@
                 try {
                     const t0 = performance.now();
 
+                    // Asegurar base de datos de destino SIN que tire error de 'already exists'
+                    let dbActive = safeEnsureDatabase(targetDbInput);
+
                     // Caso 1: Archivo JSON
                     if (importedFileType === "json" && importedFileContent) {
                         const parsed = JSON.parse(importedFileContent);
@@ -1801,12 +1867,12 @@
                             tableName = fileInput.files[0].name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
                         }
 
-                        alasql(`CREATE DATABASE IF NOT EXISTS ${targetDbInput};`);
-                        alasql(`USE ${targetDbInput};`);
-                        alasql(`CREATE TABLE IF NOT EXISTS ${tableName};`);
-                        alasql.databases[targetDbInput].tables[tableName].data = records;
+                        if (!alasql.databases[dbActive].tables[tableName]) {
+                            alasql(`CREATE TABLE ${tableName};`);
+                        }
+                        alasql.databases[dbActive].tables[tableName].data = records;
 
-                        activeDatabase = targetDbInput;
+                        activeDatabase = dbActive;
                         activeTable = tableName;
                         refreshDatabasesUI();
                         selectTable(tableName);
@@ -1815,7 +1881,7 @@
                         resFeedback.style.background = "rgba(16,185,129,0.15)";
                         resFeedback.style.border = "1px solid var(--green)";
                         resFeedback.style.color = "#86efac";
-                        resFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> <strong>JSON importado con éxito:</strong> Tabla <code>${tableName}</code> creada con ${records.length} registros en la base <code>${targetDbInput}</code>.`;
+                        resFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> <strong>JSON importado con éxito:</strong> Tabla <code>${tableName}</code> creada con ${records.length} registros en la base <code>${dbActive}</code>.`;
                         btn.disabled = false;
                         btn.innerHTML = '<i class="fa-solid fa-play"></i> Ejecutar Importación';
                         return;
@@ -1829,13 +1895,13 @@
                             tableName = fileInput.files[0].name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
                         }
 
-                        alasql(`CREATE DATABASE IF NOT EXISTS ${targetDbInput};`);
-                        alasql(`USE ${targetDbInput};`);
                         const parsedCsv = alasql('SELECT * FROM CSV(?, {headers:true})', [importedFileContent]);
-                        alasql(`CREATE TABLE IF NOT EXISTS ${tableName};`);
-                        alasql.databases[targetDbInput].tables[tableName].data = parsedCsv;
+                        if (!alasql.databases[dbActive].tables[tableName]) {
+                            alasql(`CREATE TABLE ${tableName};`);
+                        }
+                        alasql.databases[dbActive].tables[tableName].data = parsedCsv;
 
-                        activeDatabase = targetDbInput;
+                        activeDatabase = dbActive;
                         activeTable = tableName;
                         refreshDatabasesUI();
                         selectTable(tableName);
@@ -1844,7 +1910,7 @@
                         resFeedback.style.background = "rgba(16,185,129,0.15)";
                         resFeedback.style.border = "1px solid var(--green)";
                         resFeedback.style.color = "#86efac";
-                        resFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> <strong>CSV importado con éxito:</strong> Tabla <code>${tableName}</code> creada con ${parsedCsv.length} registros en <code>${targetDbInput}</code>.`;
+                        resFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> <strong>CSV importado con éxito:</strong> Tabla <code>${tableName}</code> creada con ${parsedCsv.length} registros en <code>${dbActive}</code>.`;
                         btn.disabled = false;
                         btn.innerHTML = '<i class="fa-solid fa-play"></i> Ejecutar Importación';
                         return;
@@ -1870,10 +1936,6 @@
                     }
 
                     const statements = splitSqlStatements(clean);
-                    let dbActive = targetDbInput;
-                    alasql(`CREATE DATABASE IF NOT EXISTS ${dbActive};`);
-                    alasql(`USE ${dbActive};`);
-
                     let successCount = 0;
                     let tablesCreated = [];
                     let rowsAffected = 0;
@@ -1883,27 +1945,51 @@
                         s = s.trim();
                         if (!s) continue;
 
+                        // 1. Manejar DROP DATABASE
+                        const dropDbMatch = s.match(/^DROP\s+DATABASE\s+(?:IF\s+EXISTS\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                        if (dropDbMatch) {
+                            const dropName = dropDbMatch[1].toLowerCase();
+                            if (alasql.databases[dropName]) {
+                                try { alasql(`DROP DATABASE ${dropName};`); } catch (e) {}
+                            }
+                            continue;
+                        }
+
+                        // 2. Manejar CREATE DATABASE / SCHEMA (Sin fallar si ya existe)
+                        const createDbMatch = s.match(/^CREATE\s+(?:DATABASE|SCHEMA)\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                        if (createDbMatch) {
+                            dbActive = safeEnsureDatabase(createDbMatch[1]);
+                            successCount++;
+                            continue;
+                        }
+
+                        // 3. Manejar USE
                         const useMatch = s.match(/^USE\s+[`"']?([a-zA-Z0-9_]+)[`"']?/i);
                         if (useMatch) {
-                            dbActive = useMatch[1];
-                            alasql(`CREATE DATABASE IF NOT EXISTS ${dbActive};`);
-                            alasql(`USE ${dbActive};`);
-                            activeDatabase = dbActive;
+                            dbActive = safeEnsureDatabase(useMatch[1]);
+                            successCount++;
                             continue;
                         }
 
-                        const createDbMatch = s.match(/^CREATE\s+DATABASE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
-                        if (createDbMatch) {
-                            dbActive = createDbMatch[1];
-                            alasql(`CREATE DATABASE IF NOT EXISTS ${dbActive};`);
-                            alasql(`USE ${dbActive};`);
-                            activeDatabase = dbActive;
+                        // 4. Manejar DROP TABLE
+                        const dropTblMatch = s.match(/^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                        if (dropTblMatch) {
+                            const dropTbl = dropTblMatch[1];
+                            if (alasql.databases[dbActive] && alasql.databases[dbActive].tables[dropTbl]) {
+                                delete alasql.databases[dbActive].tables[dropTbl];
+                            }
+                            successCount++;
                             continue;
                         }
 
+                        // 5. Manejar CREATE TABLE (recrear si ya existía para evitar 'already exists')
                         const createTblMatch = s.match(/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
                         if (createTblMatch) {
-                            tablesCreated.push(createTblMatch[1]);
+                            const tName = createTblMatch[1];
+                            tablesCreated.push(tName);
+                            if (alasql.databases[dbActive] && alasql.databases[dbActive].tables[tName]) {
+                                delete alasql.databases[dbActive].tables[tName];
+                            }
                         }
 
                         try {
@@ -1911,6 +1997,11 @@
                             successCount++;
                             if (typeof res === "number") rowsAffected += res;
                         } catch (e1) {
+                            if (e1.message && e1.message.toLowerCase().includes("already exists")) {
+                                successCount++;
+                                continue;
+                            }
+
                             // Fallback de normalización de sintaxis MySQL
                             let fallback = s
                                 .replace(/\b(int|bigint|smallint|tinyint|mediumint)\s*\(\d+\)/gi, "INT")
@@ -1929,7 +2020,11 @@
                                 successCount++;
                                 if (typeof res2 === "number") rowsAffected += res2;
                             } catch (e2) {
-                                errors.push({ stmt: s.slice(0, 60) + "...", err: e2.message });
+                                if (e2.message && e2.message.toLowerCase().includes("already exists")) {
+                                    successCount++;
+                                } else {
+                                    errors.push({ stmt: s.slice(0, 60) + "...", err: e2.message });
+                                }
                             }
                         }
                     }
@@ -1954,12 +2049,18 @@
                     let msg = `<i class="fa-solid fa-circle-check"></i> <strong>Importación completada en ${diff} seg.</strong><br>`;
                     msg += `• Sentencias ejecutadas con éxito: <strong>${successCount}</strong><br>`;
                     if (tablesCreated.length > 0) {
-                        msg += `• Tablas creadas: <strong>${tablesCreated.join(", ")}</strong><br>`;
+                        msg += `• Tablas creadas: <strong>${[...new Set(tablesCreated)].join(", ")}</strong><br>`;
                     }
                     if (rowsAffected > 0) {
                         msg += `• Filas insertadas/afectadas: <strong>${rowsAffected}</strong><br>`;
                     }
                     msg += `• Base de datos activa: <strong>${activeDatabase}</strong>`;
+
+                    if (errors.length > 0) {
+                        msg += `<div style="margin-top:0.5rem; color:#fca5a5; font-size:0.75rem;">(${errors.length} sentencias no compatibles fueron ignoradas)</div>`;
+                    }
+
+                    resFeedback.innerHTML = msg;
 
                     if (errors.length > 0) {
                         msg += `<div style="margin-top:0.5rem; color:#fca5a5; font-size:0.75rem;">(${errors.length} sentencias no compatibles fueron ignoradas)</div>`;
