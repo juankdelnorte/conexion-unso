@@ -754,6 +754,23 @@
             background: #ffffff;
         }
 
+        /* MODO IMPORTACIÓN */
+        .import-drop-zone {
+            border: 2px dashed rgba(56, 189, 248, 0.4);
+            border-radius: 12px;
+            padding: 1.6rem 1rem;
+            text-align: center;
+            background: rgba(6, 12, 24, 0.6);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .import-drop-zone:hover, .import-drop-zone.dragover {
+            border-color: var(--cyan);
+            background: rgba(34, 211, 238, 0.08);
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.2);
+        }
+
         /* MODALES */
         .config-modal {
             position: fixed;
@@ -937,6 +954,11 @@
                     <span>Nueva Tabla</span>
                 </button>
 
+                <button class="ctrl-btn" onclick="openImportModal()" style="border-color:var(--cyan); background:rgba(34,211,238,0.12);" title="Importar script .sql, .csv o .json de bases de datos externas">
+                    <i class="fa-solid fa-file-import" style="color:var(--cyan);"></i>
+                    <span>Importar .SQL</span>
+                </button>
+
                 <button class="ctrl-btn" onclick="exportSqlBackup()" title="Descargar copia de la base de datos en .sql">
                     <i class="fa-solid fa-download"></i>
                     <span>Exportar .SQL</span>
@@ -1001,6 +1023,9 @@
                         </button>
                         <button class="pma-tab-btn" onclick="setPmaTab('structure')">
                             <i class="fa-solid fa-sitemap"></i> Estructura
+                        </button>
+                        <button class="pma-tab-btn" onclick="setPmaTab('import')">
+                            <i class="fa-solid fa-file-import" style="color:var(--cyan);"></i> Importar .SQL
                         </button>
                     </div>
 
@@ -1164,6 +1189,58 @@
         </div>
     </div>
 
+    <!-- MODAL: IMPORTAR BASE DE DATOS EXTERNA (.SQL, .CSV, .JSON) -->
+    <div class="config-modal" id="modalImportDb">
+        <div class="config-box" style="max-width: 650px;">
+            <h2><i class="fa-solid fa-file-import" style="color:var(--cyan);"></i> Importar Base de Datos Externa</h2>
+            <p>Importá scripts <code>.sql</code> (dumps de phpMyAdmin, MySQL o MariaDB), o archivos de datos <code>.csv</code> / <code>.json</code>.</p>
+
+            <!-- Zona Drag & Drop -->
+            <div id="dropZoneImport" class="import-drop-zone" onclick="document.getElementById('importFileInput').click()">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size:2.4rem; color:var(--cyan); margin-bottom:0.75rem;"></i>
+                <div style="font-weight:700; font-size:1rem; color:#ffffff; margin-bottom:0.35rem;">
+                    Hacé clic para seleccionar archivo o arrastralo aquí
+                </div>
+                <div style="font-size:0.8rem; color:var(--text-muted);">
+                    Formatos admitidos: <strong>.sql</strong> (dumps completos), <strong>.csv</strong>, <strong>.json</strong>
+                </div>
+                <div id="selectedFileNameBadge" style="display:none; margin-top:0.85rem; background:rgba(34,211,238,0.15); border:1px solid var(--cyan); border-radius:8px; padding:0.4rem 0.8rem; font-family:var(--font-mono); font-size:0.85rem; color:var(--cyan);"></div>
+                <input type="file" id="importFileInput" accept=".sql,.csv,.json,.txt" style="display:none;" onchange="handleFileSelect(event)">
+            </div>
+
+            <!-- O pegar texto SQL -->
+            <div style="margin-top: 1rem;">
+                <label class="form-label" for="importSqlTextInput">O pegá el código SQL directamente:</label>
+                <textarea id="importSqlTextInput" class="config-input" rows="5" placeholder="CREATE TABLE clientes (id INT, nombre STRING);&#10;INSERT INTO clientes VALUES (1, 'Acme Corp');" style="font-family:var(--font-mono); font-size:0.85rem; resize:vertical;"></textarea>
+            </div>
+
+            <!-- Opciones de importación -->
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-top:0.85rem;">
+                <div>
+                    <label class="form-label" for="importTargetDb">Base de datos de destino:</label>
+                    <input type="text" id="importTargetDb" class="config-input" placeholder="ciberseguridad_unso" value="ciberseguridad_unso">
+                    <small style="color:var(--text-muted); font-size:0.72rem; display:block; margin-top:-0.4rem;">Si el script contiene CREATE DATABASE, se usará esa.</small>
+                </div>
+                <div style="display:flex; flex-direction:column; justify-content:center;">
+                    <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.8rem; color:#cbd5e1; cursor:pointer;">
+                        <input type="checkbox" id="chkCleanMysql" checked style="accent-color:var(--cyan); width:16px; height:16px;">
+                        <span>Auto-limpiar sintaxis MySQL (Engine, Collate, etc.)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Feedback de Importación -->
+            <div id="importResultFeedback" style="display:none; margin-top:1rem; padding:0.85rem; border-radius:8px; font-size:0.85rem;"></div>
+
+            <div class="config-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('modalImportDb')">Cerrar</button>
+                <button type="button" class="btn-save" id="btnExecuteImport" onclick="processImportDatabase()">
+                    <i class="fa-solid fa-play"></i> Ejecutar Importación
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const DEFAULT_ACCESS_KEY = "unso2026";
         let activeDatabase = "ciberseguridad_unso";
@@ -1312,7 +1389,9 @@
 
         window.setPmaTab = function(tab) {
             document.querySelectorAll(".pma-tab-btn").forEach(b => b.classList.remove("active"));
-            event.currentTarget.classList.add("active");
+            if (event && event.currentTarget) {
+                event.currentTarget.classList.add("active");
+            }
 
             if (tab === "browse") {
                 if (activeTable) {
@@ -1323,6 +1402,8 @@
                 if (activeTable) {
                     showTableStructure(activeTable);
                 }
+            } else if (tab === "import") {
+                openImportModal();
             } else {
                 studioSqlInput.focus();
             }
@@ -1581,6 +1662,353 @@
                 alert("Error al exportar SQL: " + err.message);
             }
         };
+
+        // 7. IMPORTAR BASES DE DATOS EXTERNAS (.SQL, .CSV, .JSON)
+        let importedFileContent = "";
+        let importedFileType = "sql";
+
+        window.openImportModal = function() {
+            importedFileContent = "";
+            importedFileType = "sql";
+            const fileInput = document.getElementById("importFileInput");
+            if (fileInput) fileInput.value = "";
+            const nameBadge = document.getElementById("selectedFileNameBadge");
+            if (nameBadge) nameBadge.style.display = "none";
+            const textInput = document.getElementById("importSqlTextInput");
+            if (textInput) textInput.value = "";
+            const targetDbInput = document.getElementById("importTargetDb");
+            if (targetDbInput) targetDbInput.value = activeDatabase;
+            const resFeedback = document.getElementById("importResultFeedback");
+            if (resFeedback) {
+                resFeedback.style.display = "none";
+                resFeedback.innerHTML = "";
+            }
+            document.getElementById("modalImportDb").classList.add("active");
+        };
+
+        window.handleFileSelect = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            processSelectedFile(file);
+        };
+
+        function processSelectedFile(file) {
+            const nameBadge = document.getElementById("selectedFileNameBadge");
+            if (nameBadge) {
+                nameBadge.style.display = "block";
+                nameBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            }
+
+            const ext = file.name.split(".").pop().toLowerCase();
+            importedFileType = ext;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                importedFileContent = evt.target.result;
+                const textInput = document.getElementById("importSqlTextInput");
+                if (textInput) {
+                    if (ext === "sql" || ext === "txt") {
+                        textInput.value = importedFileContent.slice(0, 3000) + (importedFileContent.length > 3000 ? "\n\n-- [... contenido restante cargado desde archivo (" + (importedFileContent.length / 1024).toFixed(1) + " KB) ...]" : "");
+                    } else if (ext === "json") {
+                        textInput.value = `-- Archivo JSON cargado listo para importar como tabla:\n-- ${file.name}`;
+                    } else if (ext === "csv") {
+                        textInput.value = `-- Archivo CSV cargado listo para importar como tabla:\n-- ${file.name}`;
+                    }
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Helper para dividir sentencias SQL respetando comillas
+        function splitSqlStatements(sql) {
+            const stmts = [];
+            let current = "";
+            let inSingleQuote = false;
+            let inDoubleQuote = false;
+            let escapeNext = false;
+
+            for (let i = 0; i < sql.length; i++) {
+                const c = sql[i];
+
+                if (escapeNext) {
+                    current += c;
+                    escapeNext = false;
+                    continue;
+                }
+
+                if (c === "\\") {
+                    escapeNext = true;
+                    current += c;
+                    continue;
+                }
+
+                if (c === "'" && !inDoubleQuote) {
+                    inSingleQuote = !inSingleQuote;
+                } else if (c === '"' && !inSingleQuote) {
+                    inDoubleQuote = !inDoubleQuote;
+                }
+
+                if (c === ";" && !inSingleQuote && !inDoubleQuote) {
+                    if (current.trim()) {
+                        stmts.push(current.trim());
+                    }
+                    current = "";
+                } else {
+                    current += c;
+                }
+            }
+
+            if (current.trim()) {
+                stmts.push(current.trim());
+            }
+
+            return stmts;
+        }
+
+        window.processImportDatabase = function() {
+            const btn = document.getElementById("btnExecuteImport");
+            const resFeedback = document.getElementById("importResultFeedback");
+            const targetDbInput = (document.getElementById("importTargetDb").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "")) || activeDatabase;
+            const textContent = document.getElementById("importSqlTextInput").value.trim();
+
+            let codeToRun = importedFileContent || textContent;
+
+            if (!codeToRun) {
+                resFeedback.style.display = "block";
+                resFeedback.style.background = "rgba(239,68,68,0.15)";
+                resFeedback.style.border = "1px solid var(--red)";
+                resFeedback.style.color = "#fca5a5";
+                resFeedback.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Por favor seleccioná un archivo .sql/.csv/.json o pegá código SQL.';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Importando...';
+
+            setTimeout(() => {
+                try {
+                    const t0 = performance.now();
+
+                    // Caso 1: Archivo JSON
+                    if (importedFileType === "json" && importedFileContent) {
+                        const parsed = JSON.parse(importedFileContent);
+                        const records = Array.isArray(parsed) ? parsed : [parsed];
+                        if (records.length === 0) throw new Error("El archivo JSON no contiene objetos.");
+                        
+                        let tableName = "tabla_importada";
+                        const fileInput = document.getElementById("importFileInput");
+                        if (fileInput && fileInput.files.length > 0) {
+                            tableName = fileInput.files[0].name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
+                        }
+
+                        alasql(`CREATE DATABASE IF NOT EXISTS ${targetDbInput};`);
+                        alasql(`USE ${targetDbInput};`);
+                        alasql(`CREATE TABLE IF NOT EXISTS ${tableName};`);
+                        alasql.databases[targetDbInput].tables[tableName].data = records;
+
+                        activeDatabase = targetDbInput;
+                        activeTable = tableName;
+                        refreshDatabasesUI();
+                        selectTable(tableName);
+
+                        resFeedback.style.display = "block";
+                        resFeedback.style.background = "rgba(16,185,129,0.15)";
+                        resFeedback.style.border = "1px solid var(--green)";
+                        resFeedback.style.color = "#86efac";
+                        resFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> <strong>JSON importado con éxito:</strong> Tabla <code>${tableName}</code> creada con ${records.length} registros en la base <code>${targetDbInput}</code>.`;
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-play"></i> Ejecutar Importación';
+                        return;
+                    }
+
+                    // Caso 2: Archivo CSV
+                    if (importedFileType === "csv" && importedFileContent) {
+                        let tableName = "tabla_csv";
+                        const fileInput = document.getElementById("importFileInput");
+                        if (fileInput && fileInput.files.length > 0) {
+                            tableName = fileInput.files[0].name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
+                        }
+
+                        alasql(`CREATE DATABASE IF NOT EXISTS ${targetDbInput};`);
+                        alasql(`USE ${targetDbInput};`);
+                        const parsedCsv = alasql('SELECT * FROM CSV(?, {headers:true})', [importedFileContent]);
+                        alasql(`CREATE TABLE IF NOT EXISTS ${tableName};`);
+                        alasql.databases[targetDbInput].tables[tableName].data = parsedCsv;
+
+                        activeDatabase = targetDbInput;
+                        activeTable = tableName;
+                        refreshDatabasesUI();
+                        selectTable(tableName);
+
+                        resFeedback.style.display = "block";
+                        resFeedback.style.background = "rgba(16,185,129,0.15)";
+                        resFeedback.style.border = "1px solid var(--green)";
+                        resFeedback.style.color = "#86efac";
+                        resFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> <strong>CSV importado con éxito:</strong> Tabla <code>${tableName}</code> creada con ${parsedCsv.length} registros en <code>${targetDbInput}</code>.`;
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-play"></i> Ejecutar Importación';
+                        return;
+                    }
+
+                    // Caso 3: Archivo o Texto SQL (Dumps de phpMyAdmin / MariaDB / MySQL)
+                    const autoClean = document.getElementById("chkCleanMysql").checked;
+                    let clean = codeToRun;
+
+                    if (autoClean) {
+                        // Eliminar comentarios /* ... */ y -- ...
+                        clean = clean
+                            .replace(/\/\*[\s\S]*?\*\//g, "")
+                            .replace(/--.*$/gm, "")
+                            .replace(/^#.*$/gm, "");
+
+                        // Limpiar comandos no compatibles con in-memory engines
+                        clean = clean
+                            .replace(/SET\s+[@a-zA-Z0-9_]+\s*=\s*[^;]+;/gi, "")
+                            .replace(/LOCK\s+TABLES\s+[^;]+WRITE;/gi, "")
+                            .replace(/UNLOCK\s+TABLES;/gi, "")
+                            .replace(/\s*(ENGINE|DEFAULT CHARSET|CHARSET|COLLATE|ROW_FORMAT|AUTO_INCREMENT)\s*=\s*[^\s;,]+/gi, "");
+                    }
+
+                    const statements = splitSqlStatements(clean);
+                    let dbActive = targetDbInput;
+                    alasql(`CREATE DATABASE IF NOT EXISTS ${dbActive};`);
+                    alasql(`USE ${dbActive};`);
+
+                    let successCount = 0;
+                    let tablesCreated = [];
+                    let rowsAffected = 0;
+                    let errors = [];
+
+                    for (let s of statements) {
+                        s = s.trim();
+                        if (!s) continue;
+
+                        const useMatch = s.match(/^USE\s+[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                        if (useMatch) {
+                            dbActive = useMatch[1];
+                            alasql(`CREATE DATABASE IF NOT EXISTS ${dbActive};`);
+                            alasql(`USE ${dbActive};`);
+                            activeDatabase = dbActive;
+                            continue;
+                        }
+
+                        const createDbMatch = s.match(/^CREATE\s+DATABASE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                        if (createDbMatch) {
+                            dbActive = createDbMatch[1];
+                            alasql(`CREATE DATABASE IF NOT EXISTS ${dbActive};`);
+                            alasql(`USE ${dbActive};`);
+                            activeDatabase = dbActive;
+                            continue;
+                        }
+
+                        const createTblMatch = s.match(/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?([a-zA-Z0-9_]+)[`"']?/i);
+                        if (createTblMatch) {
+                            tablesCreated.push(createTblMatch[1]);
+                        }
+
+                        try {
+                            const res = alasql(s);
+                            successCount++;
+                            if (typeof res === "number") rowsAffected += res;
+                        } catch (e1) {
+                            // Fallback de normalización de sintaxis MySQL
+                            let fallback = s
+                                .replace(/\b(int|bigint|smallint|tinyint|mediumint)\s*\(\d+\)/gi, "INT")
+                                .replace(/\b(varchar|nvarchar|char)\s*\(\d+\)/gi, "STRING")
+                                .replace(/\b(text|longtext|mediumtext|tinytext)\b/gi, "STRING")
+                                .replace(/\b(decimal|double|float)\s*\([\d,\s]+\)/gi, "FLOAT")
+                                .replace(/\b(datetime|timestamp|time)\b/gi, "STRING")
+                                .replace(/,\s*PRIMARY\s+KEY\s*\([^)]+\)/gi, "")
+                                .replace(/,\s*KEY\s+[`"']?[a-zA-Z0-9_]+[`"']?\s*\([^)]+\)/gi, "")
+                                .replace(/,\s*CONSTRAINT\s+[^)]+\)/gi, "")
+                                .replace(/AUTO_INCREMENT/gi, "")
+                                .replace(/UNSIGNED/gi, "");
+
+                            try {
+                                const res2 = alasql(fallback);
+                                successCount++;
+                                if (typeof res2 === "number") rowsAffected += res2;
+                            } catch (e2) {
+                                errors.push({ stmt: s.slice(0, 60) + "...", err: e2.message });
+                            }
+                        }
+                    }
+
+                    const t1 = performance.now();
+                    const diff = ((t1 - t0) / 1000).toFixed(3);
+
+                    activeDatabase = dbActive;
+                    const availableTables = Object.keys(alasql.databases[activeDatabase].tables);
+                    activeTable = availableTables.length > 0 ? availableTables[0] : "";
+                    refreshDatabasesUI();
+                    if (activeTable) {
+                        studioSqlInput.value = `SELECT * FROM ${activeTable};`;
+                        executeCurrentQuery();
+                    }
+
+                    resFeedback.style.display = "block";
+                    resFeedback.style.background = "rgba(16,185,129,0.15)";
+                    resFeedback.style.border = "1px solid var(--green)";
+                    resFeedback.style.color = "#86efac";
+
+                    let msg = `<i class="fa-solid fa-circle-check"></i> <strong>Importación completada en ${diff} seg.</strong><br>`;
+                    msg += `• Sentencias ejecutadas con éxito: <strong>${successCount}</strong><br>`;
+                    if (tablesCreated.length > 0) {
+                        msg += `• Tablas creadas: <strong>${tablesCreated.join(", ")}</strong><br>`;
+                    }
+                    if (rowsAffected > 0) {
+                        msg += `• Filas insertadas/afectadas: <strong>${rowsAffected}</strong><br>`;
+                    }
+                    msg += `• Base de datos activa: <strong>${activeDatabase}</strong>`;
+
+                    if (errors.length > 0) {
+                        msg += `<div style="margin-top:0.5rem; color:#fca5a5; font-size:0.75rem;">(${errors.length} sentencias no compatibles fueron ignoradas)</div>`;
+                    }
+
+                    resFeedback.innerHTML = msg;
+
+                } catch (err) {
+                    resFeedback.style.display = "block";
+                    resFeedback.style.background = "rgba(239,68,68,0.15)";
+                    resFeedback.style.border = "1px solid var(--red)";
+                    resFeedback.style.color = "#fca5a5";
+                    resFeedback.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Error durante la importación: ${err.message}`;
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-play"></i> Ejecutar Importación';
+                }
+            }, 50);
+        };
+
+        // Inicializar Drag & Drop para importación
+        window.addEventListener('DOMContentLoaded', () => {
+            const dropZone = document.getElementById("dropZoneImport");
+            if (dropZone) {
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    dropZone.addEventListener(eventName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropZone.classList.add('dragover');
+                    }, false);
+                });
+                ['dragleave', 'drop'].forEach(eventName => {
+                    dropZone.addEventListener(eventName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropZone.classList.remove('dragover');
+                    }, false);
+                });
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const dt = e.dataTransfer;
+                    const files = dt.files;
+                    if (files && files.length > 0) {
+                        processSelectedFile(files[0]);
+                    }
+                }, false);
+            }
+        });
 
         // 7. AUTENTICACIÓN
         function checkSession() {

@@ -903,6 +903,7 @@ Escribí 'help' para ver los comandos disponibles (nmap, ifconfig, whois, ls, pi
                     <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('CREATE DATABASE unso_lab;\nUSE unso_lab;\nCREATE TABLE servidores (id INT, host STRING, ip STRING);\nINSERT INTO servidores VALUES (1, \'gw-core\', \'192.168.1.1\');\nSELECT * FROM servidores;')">Crear DB y Tabla</button>
                     <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('INSERT INTO alumnos_unso VALUES (5, \'Matías Romero\', \'Ciberseguridad\', 10);\nSELECT * FROM alumnos_unso;')">INSERT</button>
                     <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('SELECT * FROM vulnerabilidades_cve;')">SELECT CVEs</button>
+                    <a href="/gestion-db" class="btn-labs" style="cursor:pointer; text-decoration:none; color:var(--cyan); border-color:var(--cyan); background:rgba(34,211,238,0.1);">📥 Importar .SQL →</a>
                 </div>
 
                 <div id="sqlResultado" style="overflow-x:auto; background:#050a14; border:1px solid var(--border); border-radius:10px; padding:1.2rem; font-family:var(--font-mono); font-size:0.9rem; color:#cbd5e1; min-height:80px;">
