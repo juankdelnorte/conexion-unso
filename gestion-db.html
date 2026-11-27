@@ -659,7 +659,87 @@
         }
 
         /* MODO 2: IFRAME PHPMYADMIN EXTERNO */
+        #viewIframe {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #viewIframe.active {
+            display: flex;
+        }
+
+        .iframe-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            padding: 0.65rem 1.25rem;
+            background: #061124;
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+        }
+
+        .iframe-status-zone {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.82rem;
+        }
+
+        .status-indicator-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+            flex-shrink: 0;
+        }
+
+        .status-indicator-dot.warning {
+            background: var(--orange);
+            box-shadow: 0 0 8px var(--orange);
+        }
+
+        .status-indicator-dot.error {
+            background: var(--red);
+            box-shadow: 0 0 8px var(--red);
+        }
+
+        .pma-url-badge {
+            font-family: var(--font-mono);
+            background: rgba(34, 211, 238, 0.1);
+            color: var(--cyan);
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            max-width: 320px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .iframe-action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .pma-warning-banner {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            padding: 0.75rem 1.25rem;
+            background: rgba(245, 158, 11, 0.12);
+            border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
         .iframe-container {
+            flex: 1;
             width: 100%;
             height: 100%;
             position: relative;
@@ -966,6 +1046,42 @@
 
         <!-- VISTA 2: IFRAME PHPMYADMIN EXTERNO -->
         <main class="view-content" id="viewIframe">
+            <!-- Barra de Control del Servidor Externo -->
+            <div class="iframe-toolbar">
+                <div class="iframe-status-zone">
+                    <span class="status-indicator-dot warning" id="pmaStatusDot"></span>
+                    <span style="font-size: 0.82rem; color: var(--text-muted);">Servidor phpMyAdmin:</span>
+                    <code id="pmaCurrentUrlBadge" class="pma-url-badge">Sin configurar</code>
+                </div>
+
+                <div class="iframe-action-buttons">
+                    <button type="button" class="ctrl-btn" onclick="openConfigPmaModal()" title="Configurar URL del contenedor en Railway">
+                        <i class="fa-solid fa-gear"></i>
+                        <span>Configurar URL</span>
+                    </button>
+                    <a id="pmaExternalTabBtn" href="#" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none; background:rgba(34,211,238,0.15); border-color:var(--cyan); color:#ffffff;" title="Abrir phpMyAdmin directamente en pestaña nueva">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        <span>Pestaña Externa ↗</span>
+                    </a>
+                    <button type="button" class="ctrl-btn" onclick="reloadPmaIframe()" title="Recargar iframe">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>Recargar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Banner de Alerta si la URL es incorrecta o no configurada -->
+            <div id="pmaWarningBanner" class="pma-warning-banner" style="display:none;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size:1.1rem; color:var(--orange);"></i>
+                <div style="flex:1;">
+                    <strong id="pmaWarningTitle" style="color:#ffffff;">URL de Railway no configurada o incompleta</strong>
+                    <p id="pmaWarningDesc" style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
+                        No apuntes a <code>https://railway.app</code>. Debés colocar el dominio público generado por tu servicio en Railway (ej: <code>https://tu-pma.up.railway.app</code>).
+                    </p>
+                </div>
+                <button type="button" class="btn-new-db" onclick="openConfigPmaModal()" style="font-size:0.75rem;">Configurar Ahora</button>
+            </div>
+
             <div class="iframe-container">
                 <iframe 
                     id="pmaIframe" 
@@ -1013,6 +1129,37 @@
             <div class="config-actions">
                 <button type="button" class="btn-cancel" onclick="closeModal('modalNewTable')">Cancelar</button>
                 <button type="button" class="btn-save" onclick="createNewTable()">Crear Tabla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIGURAR URL PHPMYADMIN / RAILWAY -->
+    <div class="config-modal" id="modalConfigPma">
+        <div class="config-box" style="max-width: 580px;">
+            <h2><i class="fa-solid fa-server" style="color:var(--cyan);"></i> Servidor phpMyAdmin Externo</h2>
+            <p>Conectá tu instancia de phpMyAdmin desplegada en Railway, Render o tu propio VPS Docker.</p>
+
+            <div style="background: rgba(34,211,238,0.06); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem; margin-bottom: 1.2rem; font-size: 0.8rem; line-height: 1.5;">
+                <strong style="color:var(--cyan); display:block; margin-bottom:0.35rem;"><i class="fa-solid fa-circle-info"></i> Importante para solucionar el error de Railway:</strong>
+                No uses <code>https://railway.app</code> directamente. En tu panel de Railway:
+                <ol style="margin-left: 1.2rem; margin-top: 0.35rem; color: #cbd5e1;">
+                    <li>Entrá a tu servicio de <strong>phpMyAdmin</strong>.</li>
+                    <li>Ve a <strong>Settings &gt; Networking &gt; Public Networking</strong>.</li>
+                    <li>Hacé clic en <strong>Generate Domain</strong> (obtendrás ej: <code>https://tu-pma.up.railway.app</code>).</li>
+                    <li>Asegurate de que el <strong>Target Port</strong> apunte a <code>80</code>.</li>
+                </ol>
+            </div>
+
+            <label class="form-label" for="pmaUrlInput">URL Pública de phpMyAdmin:</label>
+            <input type="url" id="pmaUrlInput" class="config-input" placeholder="https://tu-servicio.up.railway.app" required>
+            
+            <div id="pmaModalErrorMsg" style="display:none; color:var(--red); font-size:0.8rem; margin-top:-0.5rem; margin-bottom:1rem; font-weight:600;">
+                <i class="fa-solid fa-circle-exclamation"></i> Ingresá una URL válida con HTTPS que no sea la raíz de railway.app.
+            </div>
+
+            <div class="config-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('modalConfigPma')">Cancelar</button>
+                <button type="button" class="btn-save" onclick="savePmaUrl()">Guardar y Conectar</button>
             </div>
         </div>
     </div>
@@ -1468,7 +1615,104 @@
             checkSession();
         }
 
-        // 8. CONMUTAR MODO
+        // 8. GESTIÓN Y CONEXIÓN CON PHPMYADMIN EXTERNO (RAILWAY / DOCKER)
+        function getStoredPmaUrl() {
+            let url = (localStorage.getItem("unso_pma_url") || "").trim();
+            // Sanitizar si accidentalmente se guardó el home de railway.app
+            if (url === "https://railway.app" || url === "https://railway.app/" || url === "http://railway.app" || url === "railway.app") {
+                url = "";
+                localStorage.removeItem("unso_pma_url");
+            }
+            return url;
+        }
+
+        function updatePmaIframeUI() {
+            const currentUrl = getStoredPmaUrl();
+            const badge = document.getElementById("pmaCurrentUrlBadge");
+            const dot = document.getElementById("pmaStatusDot");
+            const banner = document.getElementById("pmaWarningBanner");
+            const extBtn = document.getElementById("pmaExternalTabBtn");
+            const iframe = document.getElementById("pmaIframe");
+
+            if (!currentUrl) {
+                if (badge) badge.textContent = "Sin configurar";
+                if (dot) dot.className = "status-indicator-dot warning";
+                if (banner) {
+                    banner.style.display = "flex";
+                    document.getElementById("pmaWarningTitle").textContent = "URL de phpMyAdmin no configurada";
+                    document.getElementById("pmaWarningDesc").innerHTML = "No apuntes a <code>https://railway.app</code>. En Railway ve a <strong>Settings &gt; Networking &gt; Generate Domain</strong> y pega tu dominio asignado (ej: <code>https://tu-pma.up.railway.app</code>).";
+                }
+                if (extBtn) {
+                    extBtn.style.opacity = "0.5";
+                    extBtn.removeAttribute("href");
+                    extBtn.onclick = function(e) {
+                        e.preventDefault();
+                        openConfigPmaModal();
+                    };
+                }
+                if (iframe) iframe.src = "about:blank";
+            } else {
+                if (badge) badge.textContent = currentUrl;
+                if (dot) dot.className = "status-indicator-dot";
+                if (banner) banner.style.display = "none";
+                if (extBtn) {
+                    extBtn.style.opacity = "1";
+                    extBtn.href = currentUrl;
+                    extBtn.onclick = null;
+                }
+                if (iframe && iframe.src !== currentUrl) {
+                    iframe.src = currentUrl;
+                }
+            }
+        }
+
+        window.openConfigPmaModal = function() {
+            const current = getStoredPmaUrl();
+            document.getElementById("pmaUrlInput").value = current;
+            document.getElementById("pmaModalErrorMsg").style.display = "none";
+            document.getElementById("modalConfigPma").classList.add("active");
+            document.getElementById("pmaUrlInput").focus();
+        };
+
+        window.savePmaUrl = function() {
+            let inputUrl = document.getElementById("pmaUrlInput").value.trim();
+            const err = document.getElementById("pmaModalErrorMsg");
+            
+            if (!inputUrl) {
+                err.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Por favor ingresá una URL.';
+                err.style.display = "block";
+                return;
+            }
+
+            if (!inputUrl.startsWith("http://") && !inputUrl.startsWith("https://")) {
+                inputUrl = "https://" + inputUrl;
+            }
+
+            // Quitar barra final
+            inputUrl = inputUrl.replace(/\/+$/, "");
+
+            if (inputUrl === "https://railway.app" || inputUrl === "http://railway.app") {
+                err.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> "railway.app" es la web de inicio de Railway. Debés usar la URL asignada a tu servicio (ej: <code>https://tu-pma.up.railway.app</code>).';
+                err.style.display = "block";
+                return;
+            }
+
+            localStorage.setItem("unso_pma_url", inputUrl);
+            closeModal("modalConfigPma");
+            updatePmaIframeUI();
+        };
+
+        window.reloadPmaIframe = function() {
+            const iframe = document.getElementById("pmaIframe");
+            const url = getStoredPmaUrl();
+            if (url && iframe) {
+                iframe.src = url;
+            } else {
+                openConfigPmaModal();
+            }
+        };
+
+        // 9. CONMUTAR MODO
         window.switchMode = function(mode) {
             if (mode === "studio") {
                 viewStudio.classList.add("active");
@@ -1481,15 +1725,10 @@
                 btnModeStudio.classList.remove("active");
                 btnModeIframe.classList.add("active");
                 
-                const url = localStorage.getItem("unso_pma_url") || "";
+                const url = getStoredPmaUrl();
+                updatePmaIframeUI();
                 if (!url) {
-                    const enteredUrl = prompt("Ingresá la URL de tu phpMyAdmin externo (ej: https://tu-pma.up.railway.app):");
-                    if (enteredUrl) {
-                        localStorage.setItem("unso_pma_url", enteredUrl);
-                        pmaIframe.src = enteredUrl;
-                    }
-                } else {
-                    pmaIframe.src = url;
+                    openConfigPmaModal();
                 }
             }
         };

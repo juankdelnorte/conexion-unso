@@ -1,7 +1,7 @@
 FROM phpmyadmin:apache
 
 LABEL maintainer="Conexion UNSO - Ciberseguridad"
-LABEL description="Contenedor phpMyAdmin optimizado para ser incrustado en iframe desde Vercel"
+LABEL description="Contenedor phpMyAdmin optimizado para ser incrustado en iframe desde Vercel en Railway/Render/VPS"
 
 # Activar módulo headers de Apache para manipular CSP y Frame-Options
 RUN a2enmod headers
@@ -21,8 +21,12 @@ RUN echo '<Directory "/var/www/html">' > /etc/apache2/conf-available/pma-iframe.
     echo '</Directory>' >> /etc/apache2/conf-available/pma-iframe.conf && \
     a2enconf pma-iframe
 
-# Copiar la configuración personalizada de phpMyAdmin
-COPY config.inc.php /etc/phpmyadmin/config.user.inc.php
-COPY config.inc.php /var/www/html/config.user.inc.php
+# Copiar archivos de configuración de phpMyAdmin
+COPY config.inc.php /etc/phpmyadmin/config.inc.php
+COPY config.inc.php /var/www/html/config.inc.php
+COPY config.user.inc.php /etc/phpmyadmin/config.user.inc.php
+COPY config.user.inc.php /var/www/html/config.user.inc.php
 
+# Railway y contenedores usan el puerto 80 por defecto para Apache
+ENV PORT=80
 EXPOSE 80
