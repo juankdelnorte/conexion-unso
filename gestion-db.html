@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Gestión de Base de Datos | Conexión UNSO - phpMyAdmin</title>
+    <title>phpMyAdmin & MySQL Studio | Conexión UNSO</title>
     
-    <meta name="description" content="Acceso protegido a la consola de bases de datos para alumnos y docentes de Ciberseguridad UNSO.">
+    <meta name="description" content="Motor y consola SQL completa en el navegador con soporte para múltiples bases de datos, CREATE DATABASE, CREATE TABLE y phpMyAdmin externo.">
     <meta name="theme-color" content="#071124">
 
     <!-- Fuentes e Iconos -->
@@ -13,6 +13,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Motor SQL Completo en Navegador (AlaSQL) -->
+    <script src="https://cdn.jsdelivr.net/npm/alasql@4.4.0/dist/alasql.min.js"></script>
 
     <style>
         :root {
@@ -27,6 +30,7 @@
             --text-muted: #94a3b8;
             --green: #10b981;
             --red: #ef4444;
+            --orange: #f59e0b;
             --font-mono: 'JetBrains Mono', monospace;
         }
 
@@ -47,7 +51,7 @@
         }
 
         /* ------------------------------------------------------------------
-           PANTALLA DE ACCESO RESTRINGIDO (LOGIN CON CONTRASEÑA)
+           PANTALLA DE ACCESO RESTRINGIDO (LOGIN)
            ------------------------------------------------------------------ */
         .auth-overlay {
             position: fixed;
@@ -211,7 +215,7 @@
         }
 
         /* ------------------------------------------------------------------
-           ESPACIO PRINCIPAL DE GESTIÓN (NAVBAR + VISTAS)
+           ESPACIO DE TRABAJO (BARRA SUPERIOR)
            ------------------------------------------------------------------ */
         .workspace-layout {
             display: flex;
@@ -254,7 +258,6 @@
             letter-spacing: 0.03em;
         }
 
-        /* SELECTOR DE MODO (WEB INTEGRADA VS SERVIDOR RAILWAY) */
         .mode-selector {
             display: flex;
             background: rgba(255, 255, 255, 0.06);
@@ -292,26 +295,6 @@
             flex-wrap: wrap;
         }
 
-        .url-config-btn {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border);
-            color: var(--text-muted);
-            padding: 0.4rem 0.8rem;
-            border-radius: 8px;
-            font-size: 0.78rem;
-            font-weight: 600;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            transition: all 0.2s ease;
-        }
-
-        .url-config-btn:hover {
-            color: #ffffff;
-            border-color: var(--cyan);
-        }
-
         .ctrl-btn {
             background: rgba(255, 255, 255, 0.08);
             border: 1px solid var(--border);
@@ -346,7 +329,9 @@
             border-color: var(--red);
         }
 
-        /* VISTAS */
+        /* ------------------------------------------------------------------
+           VISTAS
+           ------------------------------------------------------------------ */
         .view-content {
             flex: 1;
             width: 100%;
@@ -360,12 +345,12 @@
             display: flex;
         }
 
-        /* MODO 1: CONSOLA WEB INTEGRADA (ESTUDIO SQL 100% FUNCIONAL) */
+        /* MODO 1: ESTUDIO SQL REAL CON ALASQL (SOPORTE TOTAL) */
         .integrated-studio {
             width: 100%;
             height: 100%;
             display: grid;
-            grid-template-columns: 280px 1fr;
+            grid-template-columns: 290px 1fr;
             background: #050a14;
             overflow: hidden;
         }
@@ -376,18 +361,78 @@
             padding: 1.25rem;
             display: flex;
             flex-direction: column;
-            gap: 1.25rem;
+            gap: 1.1rem;
             overflow-y: auto;
         }
 
-        .studio-db-title {
+        /* SELECTOR Y CREACIÓN DE BASES DE DATOS */
+        .db-selector-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+
+        .db-selector-header {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
-            color: var(--cyan);
+            justify-content: space-between;
+        }
+
+        .db-selector-header span {
+            font-size: 0.72rem;
             font-weight: 800;
-            font-size: 0.9rem;
-            padding-bottom: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .db-select {
+            width: 100%;
+            padding: 0.55rem 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #050a14;
+            color: var(--cyan);
+            font-size: 0.88rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            outline: none;
+            cursor: pointer;
+        }
+
+        .btn-new-db {
+            background: var(--cyan-soft);
+            border: 1px solid var(--border);
+            color: var(--cyan);
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.4rem 0.6rem;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-new-db:hover {
+            background: var(--cyan);
+            color: #041024;
+        }
+
+        .studio-table-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #ffffff;
+            padding-bottom: 0.4rem;
             border-bottom: 1px dashed var(--border);
         }
 
@@ -395,19 +440,22 @@
             list-style: none;
             display: flex;
             flex-direction: column;
-            gap: 0.4rem;
+            gap: 0.35rem;
+            max-height: 260px;
+            overflow-y: auto;
         }
 
         .studio-table-item {
-            padding: 0.6rem 0.8rem;
+            padding: 0.55rem 0.75rem;
             border-radius: 8px;
             color: var(--text-muted);
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: space-between;
             transition: all 0.2s ease;
+            font-family: var(--font-mono);
         }
 
         .studio-table-item:hover {
@@ -422,20 +470,57 @@
             font-weight: 700;
         }
 
+        /* ÁREA CENTRAL */
         .studio-main-area {
             display: flex;
             flex-direction: column;
-            padding: 1.4rem;
-            gap: 1.2rem;
+            padding: 1.25rem 1.5rem;
+            gap: 1.1rem;
             overflow-y: auto;
             background: #050a14;
         }
 
+        /* PESTAÑAS ESTILO PHPMYADMIN */
+        .pma-nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .pma-tab-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s ease;
+        }
+
+        .pma-tab-btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .pma-tab-btn.active {
+            color: var(--cyan);
+            background: var(--cyan-soft);
+            border-color: var(--border);
+        }
+
         .studio-editor-box {
             background: #091326;
-            border: 1px solid var(--border);
+            border: 1.5px solid var(--border);
             border-radius: 12px;
             overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
         }
 
         .studio-editor-header {
@@ -476,7 +561,7 @@
 
         .studio-quick-btn-group {
             display: flex;
-            gap: 0.5rem;
+            gap: 0.45rem;
             flex-wrap: wrap;
         }
 
@@ -484,11 +569,12 @@
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border);
             color: var(--text-muted);
-            padding: 0.35rem 0.7rem;
+            padding: 0.35rem 0.65rem;
             border-radius: 6px;
-            font-size: 0.76rem;
+            font-size: 0.75rem;
             cursor: pointer;
             font-family: var(--font-mono);
+            transition: all 0.2s ease;
         }
 
         .studio-quick-btn:hover {
@@ -502,7 +588,7 @@
             color: #041024;
             font-weight: 800;
             font-size: 0.88rem;
-            padding: 0.55rem 1.3rem;
+            padding: 0.6rem 1.4rem;
             border-radius: 8px;
             border: none;
             cursor: pointer;
@@ -515,24 +601,31 @@
         .btn-run-query:hover {
             background: #ffffff;
             box-shadow: 0 0 15px var(--cyan-glow);
+            transform: translateY(-1px);
         }
 
         .studio-feedback-bar {
             background: rgba(16, 185, 129, 0.1);
             border: 1px solid rgba(16, 185, 129, 0.3);
             color: var(--green);
-            padding: 0.65rem 1rem;
+            padding: 0.75rem 1.1rem;
             border-radius: 8px;
-            font-size: 0.82rem;
+            font-size: 0.84rem;
             font-family: var(--font-mono);
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.6rem;
+        }
+
+        .studio-feedback-bar.error {
+            background: rgba(239, 68, 68, 0.12);
+            border-color: rgba(239, 68, 68, 0.35);
+            color: #f87171;
         }
 
         .studio-results-table-wrap {
             overflow-x: auto;
-            border: 1px solid var(--border);
+            border: 1.5px solid var(--border);
             border-radius: 12px;
             background: #091326;
             max-height: 420px;
@@ -541,21 +634,21 @@
         .studio-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.85rem;
+            font-size: 0.86rem;
             text-align: left;
         }
 
         .studio-table th {
             background: #0d1b36;
             color: var(--cyan);
-            padding: 0.75rem 1rem;
+            padding: 0.8rem 1rem;
             border-bottom: 1px solid var(--border);
             font-weight: 700;
             white-space: nowrap;
         }
 
         .studio-table td {
-            padding: 0.65rem 1rem;
+            padding: 0.7rem 1rem;
             border-bottom: 1px solid rgba(255, 255, 255, 0.05);
             color: #cbd5e1;
             font-family: var(--font-mono);
@@ -581,33 +674,7 @@
             background: #ffffff;
         }
 
-        /* ALERTA DE CONFIGURACIÓN DE RAILWAY */
-        .railway-notice {
-            background: rgba(245, 158, 11, 0.1);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            color: #fcd34d;
-            padding: 0.85rem 1.25rem;
-            border-radius: 10px;
-            margin: 1rem;
-            font-size: 0.85rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-        }
-
-        .railway-notice a {
-            color: #ffffff;
-            background: #f59e0b;
-            padding: 0.35rem 0.8rem;
-            border-radius: 6px;
-            text-decoration: none;
-            font-weight: 700;
-            font-size: 0.78rem;
-            white-space: nowrap;
-        }
-
-        /* MODAL DE CONFIGURACIÓN */
+        /* MODALES */
         .config-modal {
             position: fixed;
             top: 0;
@@ -718,7 +785,7 @@
             </div>
 
             <h1>Gestión de Base de Datos</h1>
-            <p>Ingresá la clave de acceso de operador para iniciar la consola oficial de phpMyAdmin en Conexión UNSO.</p>
+            <p>Ingresá la clave de acceso para iniciar la consola SQL y el entorno de bases de datos de Conexión UNSO.</p>
 
             <form class="auth-form" id="authForm" onsubmit="handleAuth(event)">
                 <div>
@@ -763,102 +830,130 @@
                         <path d="M12 11V23C12 27.4183 15.5817 31 20 31C24.4183 31 28 27.4183 28 23V11" stroke="#f1f5f9" stroke-width="3.5" stroke-linecap="round"/>
                         <circle cx="20" cy="21" r="3" fill="#22d3ee"/>
                     </svg>
-                    <strong>CONEXIÓN UNSO <span style="color:var(--cyan); font-weight:600; font-size:0.8rem;">| Bases de Datos</span></strong>
+                    <strong>CONEXIÓN UNSO <span style="color:var(--cyan); font-weight:600; font-size:0.8rem;">| MySQL Studio</span></strong>
                 </a>
 
-                <!-- Selector de Modo de Visualización -->
+                <!-- Selector de Modo -->
                 <div class="mode-selector">
                     <button class="mode-btn active" id="btnModeStudio" onclick="switchMode('studio')">
-                        <i class="fa-solid fa-table-columns"></i>
-                        <span>Estudio Web (Directo)</span>
+                        <i class="fa-solid fa-terminal"></i>
+                        <span>Motor SQL Web (Nativo)</span>
                     </button>
                     <button class="mode-btn" id="btnModeIframe" onclick="switchMode('iframe')">
                         <i class="fa-solid fa-server"></i>
-                        <span>Servidor phpMyAdmin</span>
+                        <span>phpMyAdmin Externo</span>
                     </button>
                 </div>
             </div>
 
             <div class="navbar-controls">
-                <button class="url-config-btn" id="btnConfigUrl" onclick="openConfigModal()" title="Configurar URL del servidor phpMyAdmin" style="display:none;">
-                    <i class="fa-solid fa-gear"></i>
-                    <span id="currentHostLabel">Configurar URL</span>
+                <button class="ctrl-btn" onclick="openNewDbModal()" title="Crear una nueva base de datos">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Nueva DB</span>
                 </button>
 
-                <button class="ctrl-btn" id="btnReloadIframe" onclick="reloadPma()" title="Recargar marco phpMyAdmin" style="display:none;">
-                    <i class="fa-solid fa-rotate-right"></i>
-                    <span>Recargar</span>
+                <button class="ctrl-btn" onclick="openNewTableModal()" title="Crear una nueva tabla en la DB activa">
+                    <i class="fa-solid fa-table"></i>
+                    <span>Nueva Tabla</span>
                 </button>
 
-                <a id="externalLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="ctrl-btn" title="Abrir en pestaña nueva" style="display:none;">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                    <span>Pestaña Externa</span>
-                </a>
+                <button class="ctrl-btn" onclick="exportSqlBackup()" title="Descargar copia de la base de datos en .sql">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Exportar .SQL</span>
+                </button>
 
-                <button class="ctrl-btn ctrl-btn-logout" onclick="logout()" title="Cerrar sesión de gestión">
+                <button class="ctrl-btn ctrl-btn-logout" onclick="logout()" title="Cerrar sesión">
                     <i class="fa-solid fa-right-from-bracket"></i>
                     <span>Salir</span>
                 </button>
             </div>
         </header>
 
-        <!-- VISTA 1: ESTUDIO SQL WEB INTEGRADO (100% FUNCIONAL Y ACTIVO POR DEFECTO) -->
+        <!-- VISTA 1: MOTOR Y ESTUDIO SQL WEB (ALASQL - RECONOCE TODO EL SQL) -->
         <main class="view-content active" id="viewStudio">
             <div class="integrated-studio">
                 
-                <!-- Barra lateral con tablas -->
+                <!-- Barra lateral -->
                 <aside class="studio-sidebar">
-                    <div class="studio-db-title">
-                        <i class="fa-solid fa-database"></i>
-                        <span>bd_ciberseguridad_unso</span>
+                    
+                    <!-- Selector de Base de Datos -->
+                    <div class="db-selector-card">
+                        <div class="db-selector-header">
+                            <span>Base de datos activa:</span>
+                            <button class="btn-new-db" onclick="openNewDbModal()" title="Crear base de datos">
+                                <i class="fa-solid fa-plus"></i> Nueva
+                            </button>
+                        </div>
+                        <select id="dbSelect" class="db-select" onchange="changeDatabase(this.value)">
+                            <!-- Opciones dinámicas -->
+                        </select>
                     </div>
 
-                    <ul class="studio-table-list">
-                        <li class="studio-table-item active" onclick="loadStudioTable('alumnos_unso', this)">
-                            <span><i class="fa-solid fa-user-graduate"></i> alumnos_unso</span>
-                            <small style="color:var(--cyan);">4 filas</small>
-                        </li>
-                        <li class="studio-table-item" onclick="loadStudioTable('vulnerabilidades_cve', this)">
-                            <span><i class="fa-solid fa-bug"></i> vulnerabilidades_cve</span>
-                            <small style="color:var(--cyan);">4 filas</small>
-                        </li>
-                        <li class="studio-table-item" onclick="loadStudioTable('logs_auditoria', this)">
-                            <span><i class="fa-solid fa-shield-halved"></i> logs_auditoria</span>
-                            <small style="color:var(--cyan);">4 filas</small>
-                        </li>
-                    </ul>
+                    <!-- Lista de Tablas de la DB actual -->
+                    <div>
+                        <div class="studio-table-section-head">
+                            <span><i class="fa-solid fa-table-list" style="color:var(--cyan);"></i> Tablas en <strong id="activeDbLabel">ciberseguridad_unso</strong></span>
+                            <button class="btn-new-db" onclick="openNewTableModal()" style="font-size:0.72rem; padding:0.25rem 0.5rem;" title="Crear tabla">
+                                <i class="fa-solid fa-plus"></i> Tabla
+                            </button>
+                        </div>
+                        <ul class="studio-table-list" id="studioTableList">
+                            <!-- Tablas inyectadas dinámicamente -->
+                        </ul>
+                    </div>
 
-                    <div style="margin-top:auto; background:rgba(34,211,238,0.06); padding:0.9rem; border-radius:10px; border:1px solid var(--border); font-size:0.78rem; color:var(--text-muted); line-height:1.4;">
-                        <strong style="color:var(--cyan); display:block; margin-bottom:0.25rem;">ℹ️ Modo Sin Descargas:</strong>
-                        Este estudio ejecuta tus consultas en memoria directamente en tu navegador, sin necesidad de servidores externos.
+                    <div style="margin-top:auto; background:rgba(34,211,238,0.06); padding:0.85rem; border-radius:10px; border:1px solid var(--border); font-size:0.76rem; color:var(--text-muted); line-height:1.45;">
+                        <strong style="color:var(--cyan); display:block; margin-bottom:0.25rem;"><i class="fa-solid fa-bolt"></i> Motor SQL Completo:</strong>
+                        Soporta <code>CREATE DATABASE</code>, <code>CREATE TABLE</code>, <code>INSERT</code>, <code>SELECT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>JOIN</code>, <code>DROP</code> y funciones de agregación.
                     </div>
                 </aside>
 
-                <!-- Área Central de Consultas -->
+                <!-- Área Central -->
                 <section class="studio-main-area">
+                    
+                    <!-- Pestañas de Navegación Estilo phpMyAdmin -->
+                    <div class="pma-nav-tabs">
+                        <button class="pma-tab-btn active" onclick="setPmaTab('sql')">
+                            <i class="fa-solid fa-code"></i> Consola SQL
+                        </button>
+                        <button class="pma-tab-btn" onclick="setPmaTab('browse')">
+                            <i class="fa-solid fa-table"></i> Explorar Datos
+                        </button>
+                        <button class="pma-tab-btn" onclick="setPmaTab('structure')">
+                            <i class="fa-solid fa-sitemap"></i> Estructura
+                        </button>
+                    </div>
+
+                    <!-- Editor SQL -->
                     <div class="studio-editor-box">
                         <div class="studio-editor-header">
-                            <span><i class="fa-solid fa-terminal"></i> Consola SQL - Ejecutar consultas sobre <strong>bd_ciberseguridad_unso</strong>:</span>
-                            <span style="color:var(--green); font-weight:700;"><i class="fa-solid fa-circle-check"></i> Motor MySQL Simulado</span>
+                            <span><i class="fa-solid fa-terminal"></i> Consulta SQL en la base de datos <strong id="editorDbName">ciberseguridad_unso</strong>:</span>
+                            <span style="color:var(--green); font-weight:700;"><i class="fa-solid fa-circle-check"></i> AlaSQL v4.4 Engine Ready</span>
                         </div>
+                        
                         <textarea id="studioSqlInput" class="studio-textarea" rows="4" spellcheck="false">SELECT * FROM alumnos_unso;</textarea>
+                        
                         <div class="studio-editor-footer">
                             <div class="studio-quick-btn-group">
-                                <button type="button" class="studio-quick-btn" onclick="setStudioQuery('SELECT * FROM alumnos_unso;')">SELECT *</button>
-                                <button type="button" class="studio-quick-btn" onclick="setStudioQuery('SELECT * FROM alumnos_unso WHERE nota >= 8 ORDER BY nota DESC;')">Notas &gt;= 8</button>
-                                <button type="button" class="studio-quick-btn" onclick="setStudioQuery('INSERT INTO alumnos_unso VALUES (5, \'Camila Díaz\', \'Criptografía\', 9);\nSELECT * FROM alumnos_unso;')">INSERT nuevo</button>
-                                <button type="button" class="studio-quick-btn" onclick="setStudioQuery('SELECT materia, count(*) as cantidad FROM alumnos_unso GROUP BY materia;')">GROUP BY</button>
+                                <button type="button" class="studio-quick-btn" onclick="setQuery('SELECT * FROM alumnos_unso;')">SELECT *</button>
+                                <button type="button" class="studio-quick-btn" onclick="setQuery('CREATE DATABASE mi_nueva_db;\nSHOW DATABASES;')">CREATE DATABASE</button>
+                                <button type="button" class="studio-quick-btn" onclick="setQuery('CREATE TABLE servidores (id INT, hostname STRING, ip STRING);\nINSERT INTO servidores VALUES (1, \'firewall.unso\', \'10.0.0.1\');\nSELECT * FROM servidores;')">CREATE TABLE</button>
+                                <button type="button" class="studio-quick-btn" onclick="setQuery('INSERT INTO alumnos_unso VALUES (5, \'Camila Díaz\', \'Criptografía\', 9);\nSELECT * FROM alumnos_unso;')">INSERT</button>
+                                <button type="button" class="studio-quick-btn" onclick="setQuery('SELECT materia, COUNT(*) AS total, AVG(nota) AS promedio FROM alumnos_unso GROUP BY materia;')">GROUP BY &amp; AVG</button>
                             </div>
-                            <button type="button" class="btn-run-query" onclick="runStudioQuery()">
-                                <i class="fa-solid fa-play"></i> Ejecutar SQL
+                            
+                            <button type="button" class="btn-run-query" onclick="executeCurrentQuery()">
+                                <i class="fa-solid fa-play"></i> Ejecutar Consulta
                             </button>
                         </div>
                     </div>
 
+                    <!-- Feedback de Estado -->
                     <div id="studioFeedback" class="studio-feedback-bar">
-                        <i class="fa-solid fa-circle-check"></i> Mostrando registros de la consulta.
+                        <i class="fa-solid fa-circle-check"></i> Motor SQL inicializado correctamente.
                     </div>
 
+                    <!-- Tabla de Resultados -->
                     <div class="studio-results-table-wrap">
                         <table class="studio-table" id="studioResultsTable">
                             <thead id="studioTableHead"></thead>
@@ -869,21 +964,9 @@
             </div>
         </main>
 
-        <!-- VISTA 2: IFRAME PHPMYADMIN EXTERNO (RAILWAY / VPS) -->
+        <!-- VISTA 2: IFRAME PHPMYADMIN EXTERNO -->
         <main class="view-content" id="viewIframe">
             <div class="iframe-container">
-                <div class="railway-notice" id="railwayNotice">
-                    <div>
-                        <strong>¿Aparece "Not Found - The train has not arrived at the station"?</strong>
-                        <p style="margin-top:0.2rem; font-size:0.8rem; color:#fde68a;">
-                            Significa que la URL configurada todavía no apunta a un contenedor activo en Railway. Hacé clic en <strong>Configurar URL</strong> arriba para ingresar tu enlace real generado en Railway o Render.
-                        </p>
-                    </div>
-                    <button class="ctrl-btn" onclick="openConfigModal()" style="background:#f59e0b; color:#000;">
-                        Cambiar URL
-                    </button>
-                </div>
-
                 <iframe 
                     id="pmaIframe" 
                     class="pma-iframe"
@@ -896,64 +979,48 @@
 
     </div>
 
-    <!-- 3. MODAL DE CONFIGURACIÓN DE URL DE PHPMYADMIN -->
-    <div class="config-modal" id="configModal">
+    <!-- MODAL: CREAR NUEVA BASE DE DATOS -->
+    <div class="config-modal" id="modalNewDb">
         <div class="config-box">
-            <h2><i class="fa-solid fa-server" style="color:var(--cyan);"></i> URL de tu phpMyAdmin</h2>
-            <p>Ingresá la URL pública HTTPS que te dio Railway (en la pestaña <em>Settings &gt; Networking &gt; Public Networking</em>) o tu servidor VPS.</p>
+            <h2><i class="fa-solid fa-database" style="color:var(--cyan);"></i> Crear Nueva Base de Datos</h2>
+            <p>Ingresá el nombre para la nueva base de datos. Se ejecutará automáticamente el comando <code>CREATE DATABASE</code>.</p>
 
-            <label class="form-label" for="pmaUrlInput">URL pública del contenedor:</label>
-            <input 
-                type="url" 
-                id="pmaUrlInput" 
-                class="config-input" 
-                placeholder="https://tu-proyecto.up.railway.app" 
-                required
-            >
+            <label class="form-label" for="newDbNameInput">Nombre de la base de datos:</label>
+            <input type="text" id="newDbNameInput" class="config-input" placeholder="ej: laboratorio_redes" required>
 
             <div class="config-actions">
-                <button type="button" class="btn-cancel" onclick="closeConfigModal()">Cancelar</button>
-                <button type="button" class="btn-save" onclick="savePmaUrl()">Guardar y Conectar</button>
+                <button type="button" class="btn-cancel" onclick="closeModal('modalNewDb')">Cancelar</button>
+                <button type="button" class="btn-save" onclick="createNewDatabase()">Crear Base de Datos</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CREAR NUEVA TABLA -->
+    <div class="config-modal" id="modalNewTable">
+        <div class="config-box" style="max-width: 580px;">
+            <h2><i class="fa-solid fa-table" style="color:var(--cyan);"></i> Crear Nueva Tabla</h2>
+            <p>Se creará dentro de la base de datos <strong id="newTableDbLabel">ciberseguridad_unso</strong>.</p>
+
+            <label class="form-label" for="newTableNameInput">Nombre de la tabla:</label>
+            <input type="text" id="newTableNameInput" class="config-input" placeholder="ej: clientes" required>
+
+            <label class="form-label" for="newTableColumnsInput">Definición de Columnas (sintaxis SQL):</label>
+            <input type="text" id="newTableColumnsInput" class="config-input" value="id INT, nombre STRING, correo STRING, activo BOOLEAN" required>
+            <small style="color:var(--text-muted); display:block; margin-top:-0.5rem; margin-bottom:1.2rem; font-size:0.75rem;">
+                Tipos admitidos: INT, STRING, FLOAT, DATE, BOOLEAN, etc.
+            </small>
+
+            <div class="config-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('modalNewTable')">Cancelar</button>
+                <button type="button" class="btn-save" onclick="createNewTable()">Crear Tabla</button>
             </div>
         </div>
     </div>
 
     <script>
-        // Clave de acceso predeterminada
         const DEFAULT_ACCESS_KEY = "unso2026";
-        
-        // Base de datos en memoria para el Estudio Web Integrado
-        const database = {
-            alumnos_unso: {
-                columns: ["id", "nombre", "materia", "nota"],
-                rows: [
-                    [1, "Martín Benítez", "Bases de Datos", 8],
-                    [2, "Sofía Rossi", "Ciberseguridad", 10],
-                    [3, "Tomás Álvarez", "Bases de Datos", 7],
-                    [4, "Lucía Gómez", "Redes Seguras", 9]
-                ]
-            },
-            vulnerabilidades_cve: {
-                columns: ["id_cve", "nombre_vulnerabilidad", "servicio_afectado", "severidad"],
-                rows: [
-                    ["CVE-2023-38606", "Inyección SQL Ciega", "MySQL 8.0.30", "CRITICA"],
-                    ["CVE-2023-44487", "HTTP/2 Rapid Reset DoS", "Nginx 1.22", "ALTA"],
-                    ["CVE-2023-48795", "Terrapin Attack SSH", "OpenSSH 8.9", "MEDIA"],
-                    ["CVE-2024-3094", "XZ Utils Backdoor", "liblzma 5.6.0", "CRITICA"]
-                ]
-            },
-            logs_auditoria: {
-                columns: ["id_log", "usuario", "accion", "ip_origen", "fecha_hora"],
-                rows: [
-                    [101, "admin_sec", "LOGIN_SUCCESS", "192.168.1.10", "2026-11-27 14:20:15"],
-                    [102, "alumno_unso", "SELECT_TABLE", "10.0.0.54", "2026-11-27 14:22:30"],
-                    [103, "root", "FAILED_PASSWORD", "185.220.101.5", "2026-11-27 15:01:10"],
-                    [104, "soc_analyst", "EXPORT_REPORT", "192.168.1.25", "2026-11-27 15:15:00"]
-                ]
-            }
-        };
-
-        let currentTable = "alumnos_unso";
+        let activeDatabase = "ciberseguridad_unso";
+        let activeTable = "alumnos_unso";
 
         const authOverlay = document.getElementById("authOverlay");
         const authPassword = document.getElementById("authPassword");
@@ -962,19 +1029,377 @@
         const viewIframe = document.getElementById("viewIframe");
         const btnModeStudio = document.getElementById("btnModeStudio");
         const btnModeIframe = document.getElementById("btnModeIframe");
-        const btnConfigUrl = document.getElementById("btnConfigUrl");
-        const btnReloadIframe = document.getElementById("btnReloadIframe");
-        const externalLinkBtn = document.getElementById("externalLinkBtn");
+        const dbSelect = document.getElementById("dbSelect");
+        const studioTableList = document.getElementById("studioTableList");
+        const activeDbLabel = document.getElementById("activeDbLabel");
+        const editorDbName = document.getElementById("editorDbName");
+        const studioSqlInput = document.getElementById("studioSqlInput");
+        const studioFeedback = document.getElementById("studioFeedback");
+        const studioTableHead = document.getElementById("studioTableHead");
+        const studioTableBody = document.getElementById("studioTableBody");
         const pmaIframe = document.getElementById("pmaIframe");
-        const configModal = document.getElementById("configModal");
-        const pmaUrlInput = document.getElementById("pmaUrlInput");
 
-        // 1. Verificación de sesión al cargar
+        // 1. INICIALIZAR BASE DE DATOS REAL CON ALASQL
+        function initAlaSqlDatabase() {
+            try {
+                // Crear base de datos inicial
+                alasql('CREATE DATABASE IF NOT EXISTS ciberseguridad_unso;');
+                alasql('USE ciberseguridad_unso;');
+
+                // Tabla alumnos_unso
+                alasql(`CREATE TABLE IF NOT EXISTS alumnos_unso (
+                    id INT,
+                    nombre STRING,
+                    materia STRING,
+                    nota INT
+                );`);
+
+                const existAlumnos = alasql('SELECT count(*) as c FROM alumnos_unso;')[0].c;
+                if (existAlumnos === 0) {
+                    alasql("INSERT INTO alumnos_unso VALUES (1, 'Martín Benítez', 'Bases de Datos', 8);");
+                    alasql("INSERT INTO alumnos_unso VALUES (2, 'Sofía Rossi', 'Ciberseguridad', 10);");
+                    alasql("INSERT INTO alumnos_unso VALUES (3, 'Tomás Álvarez', 'Bases de Datos', 7);");
+                    alasql("INSERT INTO alumnos_unso VALUES (4, 'Lucía Gómez', 'Redes Seguras', 9);");
+                }
+
+                // Tabla vulnerabilidades_cve
+                alasql(`CREATE TABLE IF NOT EXISTS vulnerabilidades_cve (
+                    id_cve STRING,
+                    nombre STRING,
+                    servicio STRING,
+                    severidad STRING
+                );`);
+
+                const existCve = alasql('SELECT count(*) as c FROM vulnerabilidades_cve;')[0].c;
+                if (existCve === 0) {
+                    alasql("INSERT INTO vulnerabilidades_cve VALUES ('CVE-2023-38606', 'Inyección SQL Ciega', 'MySQL 8.0', 'CRITICA');");
+                    alasql("INSERT INTO vulnerabilidades_cve VALUES ('CVE-2023-44487', 'HTTP/2 Rapid Reset DoS', 'Nginx 1.22', 'ALTA');");
+                    alasql("INSERT INTO vulnerabilidades_cve VALUES ('CVE-2023-48795', 'Terrapin Attack SSH', 'OpenSSH 8.9', 'MEDIA');");
+                    alasql("INSERT INTO vulnerabilidades_cve VALUES ('CVE-2024-3094', 'XZ Utils Backdoor', 'liblzma 5.6', 'CRITICA');");
+                }
+
+                // Tabla logs_auditoria
+                alasql(`CREATE TABLE IF NOT EXISTS logs_auditoria (
+                    id_log INT,
+                    usuario STRING,
+                    evento STRING,
+                    ip_origen STRING,
+                    fecha STRING
+                );`);
+
+                const existLogs = alasql('SELECT count(*) as c FROM logs_auditoria;')[0].c;
+                if (existLogs === 0) {
+                    alasql("INSERT INTO logs_auditoria VALUES (101, 'admin_sec', 'LOGIN_SUCCESS', '192.168.1.10', '2026-11-27 14:20:15');");
+                    alasql("INSERT INTO logs_auditoria VALUES (102, 'alumno_unso', 'SELECT_TABLE', '10.0.0.54', '2026-11-27 14:22:30');");
+                    alasql("INSERT INTO logs_auditoria VALUES (103, 'root', 'FAILED_PASSWORD', '185.220.101.5', '2026-11-27 15:01:10');");
+                }
+
+                refreshDatabasesUI();
+                executeCurrentQuery();
+            } catch (err) {
+                console.error("Error al inicializar AlaSQL:", err);
+            }
+        }
+
+        // 2. ACTUALIZAR LISTA DE BASES DE DATOS Y TABLAS
+        function refreshDatabasesUI() {
+            try {
+                // Obtener lista de bases de datos
+                const dbs = Object.keys(alasql.databases).filter(d => !d.startsWith('temp'));
+                
+                dbSelect.innerHTML = dbs.map(d => `
+                    <option value="${d}" ${d === activeDatabase ? 'selected' : ''}>${d}</option>
+                `).join("");
+
+                activeDbLabel.textContent = activeDatabase;
+                editorDbName.textContent = activeDatabase;
+
+                // Obtener tablas de la DB actual
+                const tables = Object.keys(alasql.databases[activeDatabase].tables);
+                
+                if (tables.length === 0) {
+                    studioTableList.innerHTML = '<li style="padding:0.5rem; color:var(--text-muted); font-size:0.75rem;">Sin tablas creadas.</li>';
+                } else {
+                    studioTableList.innerHTML = tables.map(t => {
+                        const count = alasql(`SELECT count(*) as c FROM ${t};`)[0].c;
+                        return `
+                            <li class="studio-table-item ${t === activeTable ? 'active' : ''}" onclick="selectTable('${t}')">
+                                <span><i class="fa-solid fa-table" style="color:var(--cyan); margin-right:4px;"></i> ${t}</span>
+                                <small style="color:var(--cyan);">${count} filas</small>
+                            </li>
+                        `;
+                    }).join("");
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        window.changeDatabase = function(newDb) {
+            activeDatabase = newDb;
+            alasql(`USE ${newDb};`);
+            const tables = Object.keys(alasql.databases[activeDatabase].tables);
+            activeTable = tables.length > 0 ? tables[0] : "";
+            refreshDatabasesUI();
+            if (activeTable) {
+                studioSqlInput.value = `SELECT * FROM ${activeTable};`;
+                executeCurrentQuery();
+            } else {
+                studioFeedback.innerHTML = `<span style="color:var(--green);"><i class="fa-solid fa-circle-check"></i> Base de datos cambiada a <strong>${newDb}</strong>. No tiene tablas aún.</span>`;
+                studioTableHead.innerHTML = "";
+                studioTableBody.innerHTML = '<tr><td style="padding:1rem; text-align:center; color:var(--text-muted);">Esta base de datos está vacía. Podés crear una tabla con el botón <strong>+ Tabla</strong>.</td></tr>';
+            }
+        };
+
+        window.selectTable = function(t) {
+            activeTable = t;
+            refreshDatabasesUI();
+            studioSqlInput.value = `SELECT * FROM ${t};`;
+            executeCurrentQuery();
+        };
+
+        window.setQuery = function(q) {
+            studioSqlInput.value = q;
+            executeCurrentQuery();
+        };
+
+        window.setPmaTab = function(tab) {
+            document.querySelectorAll(".pma-tab-btn").forEach(b => b.classList.remove("active"));
+            event.currentTarget.classList.add("active");
+
+            if (tab === "browse") {
+                if (activeTable) {
+                    studioSqlInput.value = `SELECT * FROM ${activeTable};`;
+                    executeCurrentQuery();
+                }
+            } else if (tab === "structure") {
+                if (activeTable) {
+                    showTableStructure(activeTable);
+                }
+            } else {
+                studioSqlInput.focus();
+            }
+        };
+
+        function showTableStructure(tbl) {
+            try {
+                const sample = alasql(`SELECT * FROM ${tbl} LIMIT 1;`);
+                const cols = sample.length > 0 ? Object.keys(sample[0]) : (alasql.databases[activeDatabase].tables[tbl].columns ? alasql.databases[activeDatabase].tables[tbl].columns.map(c => c.columnid) : []);
+
+                studioFeedback.innerHTML = `<span style="color:var(--cyan);"><i class="fa-solid fa-sitemap"></i> Estructura de la tabla <strong>${tbl}</strong>:</span>`;
+                studioTableHead.innerHTML = `<tr><th>#</th><th>Campo</th><th>Tipo de Dato</th><th>Nulo</th><th>Índice</th></tr>`;
+                
+                studioTableBody.innerHTML = cols.map((c, i) => `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td style="color:#ffffff; font-weight:700;">${c}</td>
+                        <td style="color:var(--cyan);">${c.toLowerCase().includes("id") || c.toLowerCase().includes("nota") ? "INT(11)" : "VARCHAR(255)"}</td>
+                        <td>NO</td>
+                        <td style="color:var(--green);">${i === 0 ? "PRIMARY KEY" : "INDEX"}</td>
+                    </tr>
+                `).join("");
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // 3. EJECUTAR CONSULTA CON ALASQL REAL
+        window.executeCurrentQuery = function() {
+            const raw = studioSqlInput.value.trim();
+            if (!raw) {
+                studioFeedback.className = "studio-feedback-bar error";
+                studioFeedback.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Error: Ingresá una consulta SQL.';
+                return;
+            }
+
+            const t0 = performance.now();
+            try {
+                // Ejecutar en AlaSQL (soporta sentencias compuestas separadas por ;)
+                const res = alasql(raw);
+                const t1 = performance.now();
+                const diff = ((t1 - t0) / 1000).toFixed(4);
+
+                studioFeedback.className = "studio-feedback-bar";
+
+                // Si se crearon bases de datos o tablas, actualizar UI
+                const low = raw.toLowerCase();
+                if (low.includes("create database") || low.includes("drop database") || low.includes("use ")) {
+                    // Detectar si cambió la DB activa
+                    const useMatch = raw.match(/use\s+([a-zA-Z0-9_]+)/i);
+                    if (useMatch && alasql.databases[useMatch[1]]) {
+                        activeDatabase = useMatch[1];
+                    }
+                    const createDbMatch = raw.match(/create database\s+(?:if not exists\s+)?([a-zA-Z0-9_]+)/i);
+                    if (createDbMatch) {
+                        activeDatabase = createDbMatch[1];
+                        alasql(`USE ${activeDatabase};`);
+                    }
+                    refreshDatabasesUI();
+                }
+
+                if (low.includes("create table") || low.includes("drop table") || low.includes("alter table")) {
+                    const createTblMatch = raw.match(/create table\s+(?:if not exists\s+)?([a-zA-Z0-9_]+)/i);
+                    if (createTblMatch) {
+                        activeTable = createTblMatch[1];
+                    }
+                    refreshDatabasesUI();
+                }
+
+                // Obtener el resultado final a mostrar
+                let dataToRender = res;
+                if (Array.isArray(res) && res.length > 0 && Array.isArray(res[res.length - 1])) {
+                    // Si hubo múltiples sentencias, mostrar la última
+                    dataToRender = res[res.length - 1];
+                }
+
+                if (Array.isArray(dataToRender)) {
+                    studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> Consulta ejecutada con éxito. ${dataToRender.length} fila(s) devuelta(s) en ${diff} seg.`;
+                    renderResultsTable(dataToRender);
+                } else if (typeof dataToRender === "number") {
+                    studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> Operación completada: ${dataToRender} fila(s) afectada(s) en ${diff} seg.`;
+                    studioTableHead.innerHTML = "<tr><th>Estado</th><th>Mensaje</th></tr>";
+                    studioTableBody.innerHTML = `<tr><td style="color:var(--green); font-weight:bold;">OK</td><td>${dataToRender} fila(s) afectada(s).</td></tr>`;
+                    refreshDatabasesUI();
+                } else {
+                    studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> Comando ejecutado con éxito en ${diff} seg.`;
+                    studioTableHead.innerHTML = "<tr><th>Estado</th><th>Respuesta</th></tr>";
+                    studioTableBody.innerHTML = '<tr><td style="color:var(--green); font-weight:bold;">OK</td><td>Operación SQL finalizada sin errores.</td></tr>';
+                    refreshDatabasesUI();
+                }
+
+            } catch (err) {
+                studioFeedback.className = "studio-feedback-bar error";
+                studioFeedback.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Error de sintaxis SQL: ${err.message}`;
+            }
+        };
+
+        function renderResultsTable(records) {
+            if (!records || records.length === 0) {
+                studioTableHead.innerHTML = "<tr><th>Resultado</th></tr>";
+                studioTableBody.innerHTML = '<tr><td style="text-align:center; padding:1.2rem; color:var(--text-muted);">Conjunto de resultados vacío (0 filas devueltas).</td></tr>';
+                return;
+            }
+
+            const cols = Object.keys(records[0]);
+            studioTableHead.innerHTML = `<tr>${cols.map(c => `<th><i class="fa-solid fa-key" style="font-size:0.7rem; opacity:0.6; margin-right:4px;"></i>${c}</th>`).join("")}</tr>`;
+
+            studioTableBody.innerHTML = records.map(r => `
+                <tr>
+                    ${cols.map(c => {
+                        const val = r[c] !== undefined ? r[c] : "NULL";
+                        let style = "";
+                        if (String(val).includes("CRITICA")) style = "color:var(--red); font-weight:bold;";
+                        else if (String(val).includes("ALTA")) style = "color:var(--orange); font-weight:bold;";
+                        else if (String(val).includes("LOGIN_SUCCESS")) style = "color:var(--green); font-weight:bold;";
+                        return `<td style="${style}">${val}</td>`;
+                    }).join("")}
+                </tr>
+            `).join("");
+        }
+
+        // 4. CREAR NUEVA BASE DE DATOS
+        window.openNewDbModal = function() {
+            document.getElementById("newDbNameInput").value = "";
+            document.getElementById("modalNewDb").classList.add("active");
+            document.getElementById("newDbNameInput").focus();
+        };
+
+        window.createNewDatabase = function() {
+            const dbName = document.getElementById("newDbNameInput").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+            if (!dbName) {
+                alert("Ingresá un nombre válido para la base de datos (letras, números y guiones bajos).");
+                return;
+            }
+
+            try {
+                alasql(`CREATE DATABASE ${dbName};`);
+                alasql(`USE ${dbName};`);
+                activeDatabase = dbName;
+                activeTable = "";
+                closeModal("modalNewDb");
+                refreshDatabasesUI();
+                studioFeedback.className = "studio-feedback-bar";
+                studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> Base de datos <strong>${dbName}</strong> creada con éxito.`;
+                studioTableHead.innerHTML = "";
+                studioTableBody.innerHTML = '<tr><td style="padding:1rem; text-align:center; color:var(--text-muted);">Base de datos nueva creada. Podés crear tu primera tabla con el botón <strong>+ Nueva Tabla</strong> arriba.</td></tr>';
+            } catch (err) {
+                alert("Error al crear la base de datos: " + err.message);
+            }
+        };
+
+        // 5. CREAR NUEVA TABLA
+        window.openNewTableModal = function() {
+            document.getElementById("newTableDbLabel").textContent = activeDatabase;
+            document.getElementById("newTableNameInput").value = "";
+            document.getElementById("modalNewTable").classList.add("active");
+            document.getElementById("newTableNameInput").focus();
+        };
+
+        window.createNewTable = function() {
+            const tblName = document.getElementById("newTableNameInput").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+            const cols = document.getElementById("newTableColumnsInput").value.trim();
+
+            if (!tblName || !cols) {
+                alert("Ingresá el nombre de la tabla y sus columnas.");
+                return;
+            }
+
+            try {
+                alasql(`USE ${activeDatabase};`);
+                alasql(`CREATE TABLE ${tblName} (${cols});`);
+                activeTable = tblName;
+                closeModal("modalNewTable");
+                refreshDatabasesUI();
+                studioSqlInput.value = `SELECT * FROM ${tblName};`;
+                executeCurrentQuery();
+            } catch (err) {
+                alert("Error al crear la tabla: " + err.message);
+            }
+        };
+
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.remove("active");
+        };
+
+        // 6. EXPORTAR BACKUP SQL
+        window.exportSqlBackup = function() {
+            try {
+                let dump = `-- DUMP SQL CONEXIÓN UNSO - CIBERSEGURIDAD\n-- Base de datos: ${activeDatabase}\n-- Generado: ${new Date().toISOString()}\n\n`;
+                dump += `CREATE DATABASE IF NOT EXISTS ${activeDatabase};\nUSE ${activeDatabase};\n\n`;
+
+                const tables = Object.keys(alasql.databases[activeDatabase].tables);
+                for (let t of tables) {
+                    const rows = alasql(`SELECT * FROM ${t};`);
+                    if (rows.length > 0) {
+                        const cols = Object.keys(rows[0]);
+                        dump += `-- Tabla: ${t}\n`;
+                        dump += `CREATE TABLE IF NOT EXISTS ${t} (${cols.map(c => `${c} VARCHAR(255)`).join(", ")});\n`;
+                        for (let r of rows) {
+                            const vals = cols.map(c => typeof r[c] === 'number' ? r[c] : `'${String(r[c]).replace(/'/g, "''")}'`);
+                            dump += `INSERT INTO ${t} VALUES (${vals.join(", ")});\n`;
+                        }
+                        dump += "\n";
+                    }
+                }
+
+                const blob = new Blob([dump], { type: "text/plain;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `backup_${activeDatabase}_${new Date().toISOString().slice(0, 10)}.sql`;
+                a.click();
+                URL.revokeObjectURL(url);
+            } catch (err) {
+                alert("Error al exportar SQL: " + err.message);
+            }
+        };
+
+        // 7. AUTENTICACIÓN
         function checkSession() {
             const isAuth = sessionStorage.getItem("unso_pma_auth");
             if (isAuth === "true") {
                 authOverlay.style.display = "none";
-                initStudio();
+                initAlaSqlDatabase();
             } else {
                 authOverlay.style.display = "flex";
                 authPassword.focus();
@@ -989,7 +1414,7 @@
                 sessionStorage.setItem("unso_pma_auth", "true");
                 authErrorMsg.style.display = "none";
                 authOverlay.style.display = "none";
-                initStudio();
+                initAlaSqlDatabase();
             } else {
                 authErrorMsg.style.display = "block";
                 authPassword.value = "";
@@ -999,219 +1424,32 @@
 
         function logout() {
             sessionStorage.removeItem("unso_pma_auth");
-            pmaIframe.src = "about:blank";
             checkSession();
         }
 
-        // 2. Conmutar entre Modo Estudio Web y Modo Iframe Servidor
+        // 8. CONMUTAR MODO
         window.switchMode = function(mode) {
             if (mode === "studio") {
                 viewStudio.classList.add("active");
                 viewIframe.classList.remove("active");
                 btnModeStudio.classList.add("active");
                 btnModeIframe.classList.remove("active");
-
-                btnConfigUrl.style.display = "none";
-                btnReloadIframe.style.display = "none";
-                externalLinkBtn.style.display = "none";
             } else {
                 viewStudio.classList.remove("active");
                 viewIframe.classList.add("active");
                 btnModeStudio.classList.remove("active");
                 btnModeIframe.classList.add("active");
-
-                btnConfigUrl.style.display = "inline-flex";
-                btnReloadIframe.style.display = "inline-flex";
-                externalLinkBtn.style.display = "inline-flex";
-
-                loadIframe();
-            }
-        };
-
-        // 3. Lógica del Estudio SQL Web Integrado
-        function initStudio() {
-            runStudioQuery();
-        }
-
-        window.loadStudioTable = function(tbl, el) {
-            document.querySelectorAll(".studio-table-item").forEach(i => i.classList.remove("active"));
-            if (el) el.classList.add("active");
-            currentTable = tbl;
-            document.getElementById("studioSqlInput").value = `SELECT * FROM ${tbl};`;
-            runStudioQuery();
-        };
-
-        window.setStudioQuery = function(q) {
-            document.getElementById("studioSqlInput").value = q;
-            runStudioQuery();
-        };
-
-        window.runStudioQuery = function() {
-            const raw = document.getElementById("studioSqlInput").value.trim();
-            const feedback = document.getElementById("studioFeedback");
-            const thead = document.getElementById("studioTableHead");
-            const tbody = document.getElementById("studioTableBody");
-
-            if (!raw) {
-                feedback.innerHTML = '<span style="color:var(--red);"><i class="fa-solid fa-triangle-exclamation"></i> Error: La consulta está vacía.</span>';
-                return;
-            }
-
-            const t0 = performance.now();
-            const s = raw.replace(/;$/, "");
-            const low = s.toLowerCase();
-
-            try {
-                // INSERT
-                if (low.startsWith("insert into")) {
-                    const tblMatch = s.match(/insert into\s+([a-zA-Z0-9_]+)/i);
-                    const valsMatch = s.match(/values\s*\((.+?)\)/i);
-                    if (tblMatch && valsMatch && database[tblMatch[1]]) {
-                        const vals = valsMatch[1].split(",").map(v => {
-                            let t = v.trim();
-                            if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"'))) return t.slice(1, -1);
-                            return isNaN(t) ? t : Number(t);
-                        });
-                        database[tblMatch[1]].rows.push(vals);
-                        feedback.innerHTML = `<span style="color:var(--green);"><i class="fa-solid fa-check"></i> 1 fila insertada correctamente en <strong>${tblMatch[1]}</strong>.</span>`;
-                        // refrescar select
-                        renderStudioTable(database[tblMatch[1]].columns, database[tblMatch[1]].rows);
-                        return;
+                
+                const url = localStorage.getItem("unso_pma_url") || "";
+                if (!url) {
+                    const enteredUrl = prompt("Ingresá la URL de tu phpMyAdmin externo (ej: https://tu-pma.up.railway.app):");
+                    if (enteredUrl) {
+                        localStorage.setItem("unso_pma_url", enteredUrl);
+                        pmaIframe.src = enteredUrl;
                     }
+                } else {
+                    pmaIframe.src = url;
                 }
-
-                // SELECT
-                let targetTable = Object.keys(database).find(t => low.includes(t)) || currentTable;
-                let data = database[targetTable];
-                if (!data) {
-                    feedback.innerHTML = `<span style="color:var(--red);"><i class="fa-solid fa-triangle-exclamation"></i> Error: Tabla no encontrada.</span>`;
-                    return;
-                }
-
-                let cols = data.columns;
-                let rows = [...data.rows];
-
-                // WHERE
-                const whereMatch = s.match(/where\s+(.+?)(?:\s+order\s+by|\s+group\s+by|\s*$)/i);
-                if (whereMatch) {
-                    const cond = whereMatch[1].trim();
-                    const opMatch = cond.match(/([a-zA-Z0-9_]+)\s*(=|>=|<=|>|<|like)\s*['"]?([^'"]+)['"]?/i);
-                    if (opMatch) {
-                        const [, col, op, val] = opMatch;
-                        const cIdx = cols.findIndex(c => c.toLowerCase() === col.toLowerCase());
-                        if (cIdx !== -1) {
-                            rows = rows.filter(r => {
-                                const rv = r[cIdx];
-                                const numRv = Number(rv);
-                                const numV = Number(val);
-                                if (op === "=") return String(rv).toLowerCase() === val.toLowerCase();
-                                if (op.toLowerCase() === "like") return String(rv).toLowerCase().includes(val.toLowerCase());
-                                if (op === ">=") return numRv >= numV;
-                                if (op === "<=") return numRv <= numV;
-                                if (op === ">") return numRv > numV;
-                                if (op === "<") return numRv < numV;
-                                return true;
-                            });
-                        }
-                    }
-                }
-
-                // ORDER BY
-                const orderMatch = s.match(/order\s+by\s+([a-zA-Z0-9_]+)(?:\s+(asc|desc))?/i);
-                if (orderMatch) {
-                    const col = orderMatch[1];
-                    const desc = orderMatch[2] && orderMatch[2].toLowerCase() === "desc";
-                    const cIdx = cols.findIndex(c => c.toLowerCase() === col.toLowerCase());
-                    if (cIdx !== -1) {
-                        rows.sort((a, b) => {
-                            if (a[cIdx] < b[cIdx]) return desc ? 1 : -1;
-                            if (a[cIdx] > b[cIdx]) return desc ? -1 : 1;
-                            return 0;
-                        });
-                    }
-                }
-
-                const diff = ((performance.now() - t0) / 1000).toFixed(4);
-                feedback.innerHTML = `<span style="color:var(--green);"><i class="fa-solid fa-circle-check"></i> Mostrando ${rows.length} fila(s) de <strong>${targetTable}</strong> (${diff} seg).</span>`;
-                renderStudioTable(cols, rows);
-
-            } catch (err) {
-                feedback.innerHTML = `<span style="color:var(--red);"><i class="fa-solid fa-triangle-exclamation"></i> Error: ${err.message}</span>`;
-            }
-        };
-
-        function renderStudioTable(cols, rows) {
-            const thead = document.getElementById("studioTableHead");
-            const tbody = document.getElementById("studioTableBody");
-
-            thead.innerHTML = `<tr>${cols.map(c => `<th><i class="fa-solid fa-key" style="font-size:0.7rem; opacity:0.6; margin-right:4px;"></i>${c}</th>`).join("")}</tr>`;
-
-            if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="${cols.length}" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Conjunto vacío (0 registros).</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = rows.map(r => `
-                <tr>
-                    ${r.map(val => {
-                        let color = "";
-                        if (String(val).includes("CRITICA")) color = "color:var(--red); font-weight:bold;";
-                        else if (String(val).includes("ALTA")) color = "color:#f59e0b; font-weight:bold;";
-                        else if (String(val).includes("LOGIN_SUCCESS")) color = "color:var(--green); font-weight:bold;";
-                        return `<td style="${color}">${val}</td>`;
-                    }).join("")}
-                </tr>
-            `).join("");
-        }
-
-        // 4. Lógica del Iframe phpMyAdmin Externo
-        function getPmaUrl() {
-            return localStorage.getItem("unso_pma_url") || "";
-        }
-
-        function loadIframe() {
-            const url = getPmaUrl();
-            const notice = document.getElementById("railwayNotice");
-            const label = document.getElementById("currentHostLabel");
-
-            if (!url) {
-                notice.style.display = "flex";
-                label.textContent = "Servidor: No configurado";
-                pmaIframe.src = "about:blank";
-                openConfigModal();
-            } else {
-                notice.style.display = "none";
-                pmaIframe.src = url;
-                externalLinkBtn.href = url;
-                try {
-                    const parsed = new URL(url);
-                    label.textContent = parsed.hostname;
-                } catch {
-                    label.textContent = "Servidor Conectado";
-                }
-            }
-        }
-
-        window.reloadPma = function() {
-            loadIframe();
-        };
-
-        window.openConfigModal = function() {
-            pmaUrlInput.value = getPmaUrl();
-            configModal.classList.add("active");
-            pmaUrlInput.focus();
-        };
-
-        window.closeConfigModal = function() {
-            configModal.classList.remove("active");
-        };
-
-        window.savePmaUrl = function() {
-            const val = pmaUrlInput.value.trim();
-            if (val) {
-                localStorage.setItem("unso_pma_url", val);
-                closeConfigModal();
-                loadIframe();
             }
         };
 
