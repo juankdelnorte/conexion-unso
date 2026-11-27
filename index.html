@@ -18,6 +18,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
+    <!-- Motor SQL Completo en Navegador (AlaSQL) -->
+    <script src="https://cdn.jsdelivr.net/npm/alasql@4.4.0/dist/alasql.min.js"></script>
+
     <style>
         :root {
             --bg-navy: #071124;
@@ -874,26 +877,36 @@ Escribí 'help' para ver los comandos disponibles (nmap, ifconfig, whois, ls, pi
         <!-- LABORATORIO SQL / BASE DE DATOS SIN DESCARGAS -->
         <section id="sql-lab" class="section-block">
             <div class="section-header">
-                <h2>🐬 Laboratorio MySQL / Base de Datos (Sin Descargas)</h2>
-                <p>Escribí tus consultas SQL y ejecutalas directo en el navegador, sin instalar XAMPP ni registrarte.</p>
+                <h2>🐬 Laboratorio MySQL / Base de Datos (Motor Real en el Navegador)</h2>
+                <p>Escribí y ejecutá consultas SQL reales (CREATE DATABASE, CREATE TABLE, INSERT, SELECT, JOIN). Sin instalar nada.</p>
             </div>
 
             <div class="subnet-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem; padding-bottom:0.65rem; border-bottom:1px solid rgba(56,189,248,0.2);">
+                    <div style="font-size:0.85rem; color:#94a3b8;">
+                        <i class="fa-solid fa-database" style="color:var(--cyan); margin-right:4px;"></i> Base activa: <strong id="sqlActiveDbBadge" style="color:var(--cyan); font-family:var(--font-mono);">ciberseguridad_unso</strong>
+                    </div>
+                    <a href="/gestion-db" class="btn-labs" style="font-size:0.8rem; padding:0.4rem 0.85rem; background:linear-gradient(135deg, rgba(34,211,238,0.2), rgba(6,182,212,0.1)); border:1px solid var(--cyan); color:#ffffff; text-decoration:none;">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir phpMyAdmin Studio Completo →
+                    </a>
+                </div>
+
                 <div class="field" style="margin-bottom: 1rem;">
-                    <label for="sqlEditor">Consola SQL (tabla de ejemplo <code>alumnos_unso</code> cargada)</label>
+                    <label for="sqlEditor">Consola SQL Interactiva (Motor AlaSQL)</label>
                     <textarea id="sqlEditor" rows="5" style="width:100%; padding:0.85rem; border-radius:8px; border:1px solid var(--border); background:#050a14; color:#e2e8f0; font-family:var(--font-mono); font-size:0.95rem; outline:none; line-height:1.5;">SELECT * FROM alumnos_unso WHERE materia = 'Bases de Datos';</textarea>
                 </div>
 
-                <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+                <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-bottom:1.25rem;">
                     <button type="button" class="tool-action" onclick="ejecutarSQL()">▶ Ejecutar SQL</button>
-                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('SELECT * FROM alumnos_unso;')">Ver toda la tabla</button>
-                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('INSERT INTO alumnos_unso VALUES (4, \'Lucía Gómez\', \'Redes\', 9);\nSELECT * FROM alumnos_unso;')">Probar INSERT</button>
-                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('SELECT * FROM alumnos_unso WHERE nota >= 8 ORDER BY nota DESC;')">Notas altas (&gt;= 8)</button>
-                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('UPDATE alumnos_unso SET nota = 10 WHERE id = 1;\nSELECT * FROM alumnos_unso;')">Probar UPDATE</button>
+                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('SELECT * FROM alumnos_unso;')">SELECT alumnos</button>
+                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('SHOW TABLES;')">SHOW TABLES</button>
+                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('CREATE DATABASE unso_lab;\nUSE unso_lab;\nCREATE TABLE servidores (id INT, host STRING, ip STRING);\nINSERT INTO servidores VALUES (1, \'gw-core\', \'192.168.1.1\');\nSELECT * FROM servidores;')">Crear DB y Tabla</button>
+                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('INSERT INTO alumnos_unso VALUES (5, \'Matías Romero\', \'Ciberseguridad\', 10);\nSELECT * FROM alumnos_unso;')">INSERT</button>
+                    <button type="button" class="btn-labs" style="cursor:pointer;" onclick="cargarEjemploSQL('SELECT * FROM vulnerabilidades_cve;')">SELECT CVEs</button>
                 </div>
 
                 <div id="sqlResultado" style="overflow-x:auto; background:#050a14; border:1px solid var(--border); border-radius:10px; padding:1.2rem; font-family:var(--font-mono); font-size:0.9rem; color:#cbd5e1; min-height:80px;">
-                    Listo para ejecutar consultas.
+                    Inicializando motor SQL...
                 </div>
             </div>
         </section>
@@ -1152,12 +1165,48 @@ Escribí 'help' para ver los comandos disponibles (nmap, ifconfig, whois, ls, pi
         // Ejecutar cálculo inicial
         calcularSubred();
 
-        // 4. LABORATORIO MYSQL / BASE DE DATOS EN MEMORIA
-        let tablaAlumnos = [
-            { id: 1, nombre: "Martín Benítez", materia: "Bases de Datos", nota: 8 },
-            { id: 2, nombre: "Sofía Rossi", materia: "Ciberseguridad", nota: 10 },
-            { id: 3, nombre: "Tomás Álvarez", materia: "Bases de Datos", nota: 7 }
-        ];
+        // 4. LABORATORIO MYSQL / BASE DE DATOS REAL (ALASQL EN EL NAVEGADOR)
+        let activeSqlDatabase = "ciberseguridad_unso";
+
+        function initIndexAlaSql() {
+            try {
+                if (typeof alasql !== "undefined") {
+                    alasql('CREATE DATABASE IF NOT EXISTS ciberseguridad_unso;');
+                    alasql('USE ciberseguridad_unso;');
+                    alasql(`CREATE TABLE IF NOT EXISTS alumnos_unso (
+                        id INT,
+                        nombre STRING,
+                        materia STRING,
+                        nota INT
+                    );`);
+                    const count = alasql('SELECT count(*) as c FROM alumnos_unso;')[0].c;
+                    if (count === 0) {
+                        alasql("INSERT INTO alumnos_unso VALUES (1, 'Martín Benítez', 'Bases de Datos', 8);");
+                        alasql("INSERT INTO alumnos_unso VALUES (2, 'Sofía Rossi', 'Ciberseguridad', 10);");
+                        alasql("INSERT INTO alumnos_unso VALUES (3, 'Tomás Álvarez', 'Bases de Datos', 7);");
+                        alasql("INSERT INTO alumnos_unso VALUES (4, 'Lucía Gómez', 'Redes Seguras', 9);");
+                    }
+
+                    alasql(`CREATE TABLE IF NOT EXISTS vulnerabilidades_cve (
+                        id_cve STRING,
+                        nombre STRING,
+                        severidad STRING
+                    );`);
+                    if (alasql('SELECT count(*) as c FROM vulnerabilidades_cve;')[0].c === 0) {
+                        alasql("INSERT INTO vulnerabilidades_cve VALUES ('CVE-2023-38606', 'SQL Injection Ciega', 'CRITICA');");
+                        alasql("INSERT INTO vulnerabilidades_cve VALUES ('CVE-2023-44487', 'HTTP/2 Rapid Reset', 'ALTA');");
+                        alasql("INSERT INTO vulnerabilidades_cve VALUES ('CVE-2024-3094', 'XZ Utils Backdoor', 'CRITICA');");
+                    }
+                }
+            } catch (e) {
+                console.error("AlaSQL init error:", e);
+            }
+        }
+
+        function updateSqlActiveDbLabel() {
+            const badge = document.getElementById("sqlActiveDbBadge");
+            if (badge) badge.textContent = activeSqlDatabase;
+        }
 
         window.cargarEjemploSQL = function(query) {
             document.getElementById("sqlEditor").value = query;
@@ -1173,171 +1222,142 @@ Escribí 'help' para ver los comandos disponibles (nmap, ifconfig, whois, ls, pi
             }
 
             const t0 = performance.now();
-            const sentencias = rawCode.split(";").map(s => s.trim()).filter(s => s.length > 0);
-            let ultimoResultado = null;
-            let mensajeEstado = "";
-
             try {
-                for (let s of sentencias) {
-                    const low = s.toLowerCase();
-
-                    // INSERT INTO alumnos_unso VALUES (...)
-                    if (low.startsWith("insert into")) {
-                        const valsMatch = s.match(/values\s*\((.+?)\)/i);
-                        if (valsMatch) {
-                            const rawValues = valsMatch[1].split(",").map(v => {
-                                let t = v.trim();
-                                if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"'))) {
-                                    return t.slice(1, -1);
-                                }
-                                return isNaN(t) ? t : Number(t);
-                            });
-                            const nuevo = {
-                                id: rawValues[0] || tablaAlumnos.length + 1,
-                                nombre: String(rawValues[1] || "Alumno Nuevo"),
-                                materia: String(rawValues[2] || "Ciberseguridad"),
-                                nota: Number(rawValues[3] || 7)
-                            };
-                            tablaAlumnos.push(nuevo);
-                            mensajeEstado += `✓ 1 fila insertada correctamente (id ${nuevo.id}).<br>`;
-                        }
-                    } 
-                    // UPDATE alumnos_unso SET ...
-                    else if (low.startsWith("update")) {
-                        const setMatch = s.match(/set\s+([a-zA-Z0-9_]+)\s*=\s*(.+?)(?:\s+where\s+(.+))?$/i);
-                        if (setMatch) {
-                            const [, col, valRaw, whereRaw] = setMatch;
-                            let val = valRaw.trim();
-                            if ((val.startsWith("'") && val.endsWith("'")) || (val.startsWith('"') && val.endsWith('"'))) {
-                                val = val.slice(1, -1);
-                            } else if (!isNaN(val)) {
-                                val = Number(val);
-                            }
-                            let afectas = 0;
-                            tablaAlumnos.forEach(row => {
-                                let match = true;
-                                if (whereRaw) {
-                                    const wParts = whereRaw.split("=");
-                                    if (wParts.length === 2) {
-                                        const wCol = wParts[0].trim();
-                                        let wVal = wParts[1].trim().replace(/['"]/g, "");
-                                        match = String(row[wCol]) === String(wVal);
-                                    }
-                                }
-                                if (match) {
-                                    row[col] = val;
-                                    afectas++;
-                                }
-                            });
-                            mensajeEstado += `✓ ${afectas} fila(s) actualizada(s).<br>`;
-                        }
-                    }
-                    // DELETE FROM alumnos_unso WHERE ...
-                    else if (low.startsWith("delete from")) {
-                        const whereMatch = s.match(/where\s+(.+)$/i);
-                        if (whereMatch) {
-                            const wParts = whereMatch[1].split("=");
-                            if (wParts.length === 2) {
-                                const wCol = wParts[0].trim();
-                                let wVal = wParts[1].trim().replace(/['"]/g, "");
-                                const lenPrev = tablaAlumnos.length;
-                                tablaAlumnos = tablaAlumnos.filter(row => String(row[wCol]) !== String(wVal));
-                                mensajeEstado += `✓ ${lenPrev - tablaAlumnos.length} fila(s) eliminada(s).<br>`;
-                            }
-                        }
-                    }
-                    // SELECT ...
-                    else if (low.startsWith("select")) {
-                        let filas = [...tablaAlumnos];
-
-                        // WHERE
-                        const whereMatch = s.match(/where\s+(.+?)(?:\s+order\s+by|\s*$)/i);
-                        if (whereMatch) {
-                            const cond = whereMatch[1].trim();
-                            const opMatch = cond.match(/([a-zA-Z0-9_]+)\s*(=|>=|<=|>|<|like)\s*['"]?([^'"]+)['"]?/i);
-                            if (opMatch) {
-                                const [, col, op, val] = opMatch;
-                                filas = filas.filter(r => {
-                                    const rv = r[col];
-                                    const numRv = Number(rv);
-                                    const numV = Number(val);
-                                    if (op === "=") return String(rv).toLowerCase() === val.toLowerCase();
-                                    if (op === "like") return String(rv).toLowerCase().includes(val.toLowerCase());
-                                    if (op === ">=") return numRv >= numV;
-                                    if (op === "<=") return numRv <= numV;
-                                    if (op === ">") return numRv > numV;
-                                    if (op === "<") return numRv < numV;
-                                    return true;
-                                });
-                            }
-                        }
-
-                        // ORDER BY
-                        const orderMatch = s.match(/order\s+by\s+([a-zA-Z0-9_]+)(?:\s+(asc|desc))?/i);
-                        if (orderMatch) {
-                            const col = orderMatch[1];
-                            const desc = orderMatch[2] && orderMatch[2].toLowerCase() === "desc";
-                            filas.sort((a, b) => {
-                                if (a[col] < b[col]) return desc ? 1 : -1;
-                                if (a[col] > b[col]) return desc ? -1 : 1;
-                                return 0;
-                            });
-                        }
-
-                        ultimoResultado = filas;
-                    }
+                if (typeof alasql === "undefined") {
+                    salida.innerHTML = '<span style="color:#f87171;">⚠️ Cargando motor SQL... Reintentá en un instante.</span>';
+                    return;
                 }
 
+                initIndexAlaSql();
+                const low = rawCode.toLowerCase();
+
+                // 1. Soporte especial SHOW DATABASES
+                if (low.startsWith("show databases")) {
+                    const dbs = Object.keys(alasql.databases).filter(d => !d.startsWith('temp')).map(d => ({ Database: d }));
+                    const diff = ((performance.now() - t0) / 1000).toFixed(4);
+                    renderSqlResults(dbs, diff, `Bases de datos disponibles (${dbs.length})`);
+                    return;
+                }
+
+                // 2. Soporte especial SHOW TABLES
+                if (low.startsWith("show tables")) {
+                    const currentDb = alasql.databases[activeSqlDatabase] || alasql.databases['ciberseguridad_unso'];
+                    const tbls = Object.keys(currentDb.tables).map(t => ({ [`Tables_in_${activeSqlDatabase}`]: t }));
+                    const diff = ((performance.now() - t0) / 1000).toFixed(4);
+                    renderSqlResults(tbls, diff, `Tablas en ${activeSqlDatabase} (${tbls.length})`);
+                    return;
+                }
+
+                // 3. Soporte especial DESCRIBE / DESC
+                if (low.startsWith("describe ") || low.startsWith("desc ")) {
+                    const tblName = rawCode.split(/\s+/)[1].replace(/;$/, "");
+                    const sample = alasql(`SELECT * FROM ${tblName} LIMIT 1;`);
+                    const cols = sample.length > 0 ? Object.keys(sample[0]) : [];
+                    const descData = cols.map((c, i) => ({
+                        Field: c,
+                        Type: c.toLowerCase().includes("id") || c.toLowerCase().includes("nota") ? "INT" : "VARCHAR(255)",
+                        Null: "NO",
+                        Key: i === 0 ? "PRI" : "",
+                        Default: "NULL"
+                    }));
+                    const diff = ((performance.now() - t0) / 1000).toFixed(4);
+                    renderSqlResults(descData, diff, `Estructura de ${tblName}`);
+                    return;
+                }
+
+                // 4. Ejecutar consulta SQL real con AlaSQL
+                const res = alasql(rawCode);
                 const t1 = performance.now();
                 const diffSeg = ((t1 - t0) / 1000).toFixed(4);
 
-                if (ultimoResultado) {
-                    let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; color:#00ff88; font-size:0.84rem;">
-                        <span>✓ ${ultimoResultado.length} fila(s) devuelta(s) (${diffSeg} seg)</span>
-                        <span style="color:#94a3b8;">Tabla: alumnos_unso (MySQL)</span>
-                    </div>`;
+                // Detectar si cambió la base de datos o se creó una nueva
+                const useMatch = rawCode.match(/use\s+([a-zA-Z0-9_]+)/i);
+                if (useMatch && alasql.databases[useMatch[1]]) {
+                    activeSqlDatabase = useMatch[1];
+                }
+                const createDbMatch = rawCode.match(/create database\s+(?:if not exists\s+)?([a-zA-Z0-9_]+)/i);
+                if (createDbMatch) {
+                    activeSqlDatabase = createDbMatch[1];
+                    alasql(`USE ${activeSqlDatabase};`);
+                }
 
-                    if (mensajeEstado) {
-                        html += `<div style="margin-bottom:0.75rem; color:#38bdf8; font-size:0.84rem;">${mensajeEstado}</div>`;
-                    }
+                updateSqlActiveDbLabel();
 
-                    if (ultimoResultado.length === 0) {
-                        html += '<div style="padding:1rem; text-align:center; color:#94a3b8;">Conjunto vacío (0 registros coincidentes).</div>';
-                    } else {
-                        html += `<table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.88rem;">
-                            <thead>
-                                <tr style="border-bottom:1px solid #38bdf8; color:#22d3ee; background:rgba(34,211,238,0.1);">
-                                    <th style="padding:0.6rem 0.8rem;">id</th>
-                                    <th style="padding:0.6rem 0.8rem;">nombre</th>
-                                    <th style="padding:0.6rem 0.8rem;">materia</th>
-                                    <th style="padding:0.6rem 0.8rem;">nota</th>
-                                </tr>
-                            </thead>
-                            <tbody>`;
-                        html += ultimoResultado.map(r => `
-                            <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
-                                <td style="padding:0.55rem 0.8rem; color:#94a3b8;">${r.id}</td>
-                                <td style="padding:0.55rem 0.8rem; font-weight:600; color:#ffffff;">${r.nombre}</td>
-                                <td style="padding:0.55rem 0.8rem; color:#22d3ee;">${r.materia}</td>
-                                <td style="padding:0.55rem 0.8rem; font-weight:700; color:${r.nota >= 8 ? '#00ff88' : '#f59e0b'};">${r.nota}</td>
-                            </tr>
-                        `).join("");
-                        html += `</tbody></table>`;
-                    }
+                let dataToRender = res;
+                if (Array.isArray(res) && res.length > 0 && Array.isArray(res[res.length - 1])) {
+                    dataToRender = res[res.length - 1];
+                }
 
-                    salida.innerHTML = html;
-                } else if (mensajeEstado) {
-                    salida.innerHTML = `<div style="color:#00ff88;">${mensajeEstado}</div>`;
+                if (Array.isArray(dataToRender)) {
+                    renderSqlResults(dataToRender, diffSeg, `Base: ${activeSqlDatabase}`);
+                } else if (typeof dataToRender === "number") {
+                    salida.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; color:#00ff88; margin-bottom:0.5rem; font-size:0.85rem;">
+                        <span>✓ Operación completada: ${dataToRender} fila(s) afectada(s) (${diffSeg} seg)</span>
+                        <span style="color:#94a3b8;">Base activa: <strong>${activeSqlDatabase}</strong></span>
+                    </div>
+                    <div style="color:#38bdf8; font-size:0.8rem;">Podés consultar los datos ejecutando <code>SELECT * FROM &lt;tabla&gt;;</code></div>`;
                 } else {
-                    salida.innerHTML = '<span style="color:#94a3b8;">Consulta ejecutada sin salida tabular.</span>';
+                    salida.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; color:#00ff88; margin-bottom:0.5rem; font-size:0.85rem;">
+                        <span>✓ Comando SQL ejecutado correctamente (${diffSeg} seg)</span>
+                        <span style="color:#94a3b8;">Base activa: <strong>${activeSqlDatabase}</strong></span>
+                    </div>
+                    <div style="color:#94a3b8; font-size:0.8rem;">Escribí <code>SHOW TABLES;</code> o <code>SELECT * FROM ...;</code> para consultar la base.</div>`;
                 }
             } catch (err) {
-                salida.innerHTML = `<span style="color:#f87171;">⚠️ Error de sintaxis en la consulta SQL: ${err.message}</span>`;
+                salida.innerHTML = `<div style="color:#f87171; line-height:1.5;">
+                    <strong><i class="fa-solid fa-triangle-exclamation"></i> Error de sintaxis SQL:</strong> ${err.message}
+                </div>`;
             }
         };
 
-        // Ejecutar consulta SQL inicial
-        ejecutarSQL();
+        function renderSqlResults(filas, diffSeg, etiqueta) {
+            const salida = document.getElementById("sqlResultado");
+            if (!filas || filas.length === 0) {
+                salida.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; color:#00ff88; font-size:0.84rem;">
+                    <span>✓ 0 filas devueltas (${diffSeg} seg)</span>
+                    <span style="color:#94a3b8;">${etiqueta}</span>
+                </div>
+                <div style="padding:1rem; text-align:center; color:#94a3b8;">Conjunto vacío (0 registros coincidentes).</div>`;
+                return;
+            }
+
+            const columnas = Object.keys(filas[0]);
+            let html = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; color:#00ff88; font-size:0.84rem;">
+                <span>✓ ${filas.length} fila(s) devuelta(s) (${diffSeg} seg)</span>
+                <span style="color:#94a3b8;">${etiqueta}</span>
+            </div>`;
+
+            html += `<table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.88rem;">
+                <thead>
+                    <tr style="border-bottom:1px solid #38bdf8; color:#22d3ee; background:rgba(34,211,238,0.1);">
+                        ${columnas.map(c => `<th style="padding:0.6rem 0.8rem;">${c}</th>`).join("")}
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            html += filas.map(r => `
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                    ${columnas.map((c, idx) => {
+                        const val = r[c] !== undefined ? r[c] : "NULL";
+                        let colorStyle = "color:#e2e8f0;";
+                        if (idx === 0) colorStyle = "color:#94a3b8; font-weight:600;";
+                        if (String(val).includes("CRITICA")) colorStyle = "color:#ef4444; font-weight:700;";
+                        if (String(val).includes("ALTA")) colorStyle = "color:#f59e0b; font-weight:700;";
+                        if (typeof val === "number" && val >= 8) colorStyle = "color:#00ff88; font-weight:700;";
+                        return `<td style="padding:0.55rem 0.8rem; ${colorStyle}">${val}</td>`;
+                    }).join("")}
+                </tr>
+            `).join("");
+
+            html += `</tbody></table>`;
+            salida.innerHTML = html;
+        }
+
+        // Inicializar motor SQL y ejecutar consulta inicial
+        setTimeout(() => {
+            initIndexAlaSql();
+            ejecutarSQL();
+        }, 100);
 
         // 5. CONTROL DEL VISOR DE HERRAMIENTAS (WORKSPACE MODAL)
         const modal = document.getElementById("workspaceModal");

@@ -1214,6 +1214,48 @@
 
             const t0 = performance.now();
             try {
+                const low = raw.toLowerCase();
+
+                // 1. Soporte especial SHOW DATABASES
+                if (low.startsWith("show databases")) {
+                    const dbs = Object.keys(alasql.databases).filter(d => !d.startsWith('temp')).map(d => ({ Database: d }));
+                    const diff = ((performance.now() - t0) / 1000).toFixed(4);
+                    studioFeedback.className = "studio-feedback-bar";
+                    studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${dbs.length} base(s) de datos encontrada(s) en ${diff} seg.`;
+                    renderResultsTable(dbs);
+                    return;
+                }
+
+                // 2. Soporte especial SHOW TABLES
+                if (low.startsWith("show tables")) {
+                    const currentDb = alasql.databases[activeDatabase] || alasql.databases['ciberseguridad_unso'];
+                    const tbls = Object.keys(currentDb.tables).map(t => ({ [`Tables_in_${activeDatabase}`]: t }));
+                    const diff = ((performance.now() - t0) / 1000).toFixed(4);
+                    studioFeedback.className = "studio-feedback-bar";
+                    studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${tbls.length} tabla(s) en ${activeDatabase} en ${diff} seg.`;
+                    renderResultsTable(tbls);
+                    return;
+                }
+
+                // 3. Soporte especial DESCRIBE / DESC
+                if (low.startsWith("describe ") || low.startsWith("desc ")) {
+                    const tblName = raw.split(/\s+/)[1].replace(/;$/, "");
+                    const sample = alasql(`SELECT * FROM ${tblName} LIMIT 1;`);
+                    const cols = sample.length > 0 ? Object.keys(sample[0]) : (alasql.databases[activeDatabase].tables[tblName] ? Object.keys(alasql.databases[activeDatabase].tables[tblName].data[0] || {}) : []);
+                    const descData = cols.map((c, i) => ({
+                        Field: c,
+                        Type: c.toLowerCase().includes("id") || c.toLowerCase().includes("nota") ? "INT(11)" : "VARCHAR(255)",
+                        Null: "NO",
+                        Key: i === 0 ? "PRI" : "",
+                        Default: "NULL"
+                    }));
+                    const diff = ((performance.now() - t0) / 1000).toFixed(4);
+                    studioFeedback.className = "studio-feedback-bar";
+                    studioFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> Estructura de la tabla ${tblName} en ${diff} seg.`;
+                    renderResultsTable(descData);
+                    return;
+                }
+
                 // Ejecutar en AlaSQL (soporta sentencias compuestas separadas por ;)
                 const res = alasql(raw);
                 const t1 = performance.now();
@@ -1222,7 +1264,6 @@
                 studioFeedback.className = "studio-feedback-bar";
 
                 // Si se crearon bases de datos o tablas, actualizar UI
-                const low = raw.toLowerCase();
                 if (low.includes("create database") || low.includes("drop database") || low.includes("use ")) {
                     // Detectar si cambió la DB activa
                     const useMatch = raw.match(/use\s+([a-zA-Z0-9_]+)/i);
